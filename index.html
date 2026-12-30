@@ -242,6 +242,9 @@ main.mini .tut-row{padding:7px 10px;font-size:13px}
 main.mini p{margin:4px 0}
 main.mini #box .btn{padding-top:10px;padding-bottom:10px;margin-top:6px}
 main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100%,calc((100dvh - 110px) * .8));margin:0 auto}
+#box.grade{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:start}
+#box.grade>h2,#box.grade>p{grid-column:1/-1;margin:2px 0}
+#box.grade .btn{margin:0;padding:8px 6px;font-size:13px}
 </style>
 </head>
 <body>
@@ -329,7 +332,9 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
     zel: [294, 0, 370, 440, 370, 0, 330, 247],
     mot: [440, 523, 659, 523, 587, 698, 659, 523],
     coz: [349, 440, 523, 440, 392, 494, 587, 494],
-    obr: [196, 0, 262, 196, 233, 0, 294, 262]
+    obr: [196, 0, 262, 196, 233, 0, 294, 262],
+    cai: [523, 0, 659, 523, 587, 0, 494, 440], gar: [392, 440, 523, 0, 440, 392, 330, 0], vig: [220, 0, 0, 262, 247, 0, 220, 196],
+    rec: [440, 554, 659, 554, 494, 587, 440, 0], adm: [330, 330, 392, 0, 349, 349, 440, 0], fre: [294, 370, 440, 370, 330, 415, 494, 0]
   };
   function initAudio() {
     if (!audioCtx) {
@@ -375,6 +380,12 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
 
   // Profissões
   const J = {
+    cai: { n: 'Operador de caixa', ic: '🧾', s: 1720, cor: ['#0d9488', '#2563eb'], q: ['O preço na tela está diferente da etiqueta.', ['Chamo o fiscal e confiro', 'Cobro o mais caro'], 0], ev: [['O caixa fechou faltando R$ 15.', ['Aviso o fiscal', 8, -5, 0], ['Escondo a diferença', -15, 0, 0]], ['A fila está enorme na sua pausa.', ['Fico mais um pouco', 7, -18, 40], ['Faço minha pausa', -2, 8, 0]]] },
+    gar: { n: 'Garçom', ic: '🍽️', s: 1680, cor: ['#be123c', '#f59e0b'], q: ['O cliente diz ter alergia a camarão.', ['Confirmo com a cozinha', 'Digo que não tem, sem conferir'], 0], ev: [['A mesa foi embora e esqueceu o celular.', ['Entrego ao gerente', 10, 0, 0], ['Fico com ele', -35, 0, 60]], ['Pedem dobra no sábado.', ['Aceito', 7, -22, 80], ['Recuso', -3, 8, 0]]] },
+    vig: { n: 'Vigilante', ic: '🛡️', s: 1980, cor: ['#1e3a8a', '#6d28d9'], q: ['Um desconhecido quer entrar sem se identificar.', ['Peço identificação e registro', 'Deixo passar'], 0], ev: [['O sono bateu no turno da madrugada.', ['Levanto e faço a ronda', 9, -15, 0], ['Tiro um cochilo', -20, 20, 0]], ['Um morador oferece dinheiro para não anotar a visita.', ['Recuso e anoto', 10, 0, 0], ['Aceito', -30, 0, 50]]] },
+    rec: { n: 'Recepcionista', ic: '🛎️', s: 1750, cor: ['#db2777', '#7c3aed'], q: ['O telefone toca enquanto você atende alguém.', ['Peço licença e retorno depois', 'Ignoro a pessoa'], 0], ev: [['Ligam pedindo o endereço de um funcionário.', ['Não passo dados', 9, 0, 0], ['Passo o endereço', -18, 0, 0]], ['A agenda ficou com dois no mesmo horário.', ['Aviso e reorganizo', 7, -10, 0], ['Finjo que não vi', -12, 0, 0]]] },
+    adm: { n: 'Auxiliar administrativo', ic: '📁', s: 1900, cor: ['#475569', '#0891b2'], q: ['Você enviou a planilha errada.', ['Aviso e corrijo na hora', 'Espero ninguém notar'], 0], ev: [['Pedem para assinar o ponto de um colega.', ['Recuso', 8, -3, 0], ['Assino', -18, 0, 0]], ['Fechamento do mês atrasou.', ['Fico até mais tarde', 7, -20, 70], ['Vou no horário', -3, 6, 0]]] },
+    fre: { n: 'Frentista', ic: '⛽', s: 2100, cor: ['#ea580c', '#16a34a'], q: ['O cliente acende um cigarro na bomba.', ['Peço para apagar e paro a bomba', 'Continuo abastecendo'], 0], ev: [['Um carro saiu sem pagar.', ['Aviso o gerente e anoto a placa', 7, -8, 0], ['Finjo que não vi', -20, 0, 0]], ['Oferecem comissão para vender aditivo.', ['Vendo só a quem precisa', 8, 0, 30], ['Empurro para todo mundo', -12, 0, 70]]] },
     rep: {
       n: 'Repositor de mercado', ic: '🛒', s: 1750, cor: ['#16a34a', '#0ea5e9'],
       q: ['Chegou leite novo. Onde vai o mais antigo?', ['Na frente (PVPS)', 'No fundo da prateleira'], 0],
@@ -446,6 +457,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
   };
 
   const TEMAS = {
+    cai: ['💳', '🧾', '💵', '🛍️', '🥫', '🧴', '🍫', '🪙'], gar: ['🍽️', '🍕', '🥤', '🍝', '🥗', '🍷', '🧂', '🍮'], vig: ['🔦', '📻', '🔑', '🪪', '📹', '🚪', '🔒', '🚨'], rec: ['📞', '📅', '🪪', '🖥️', '📦', '✉️', '🔑', '☕'], adm: ['📄', '📎', '🖨️', '📁', '✏️', '🧮', '📌', '💼'], fre: ['⛽', '🛢️', '🚗', '🧽', '🔧', '💳', '🛞', '🧯'],
     rep: ['🍚', '🧃', '🧼', '🧀', '🥫', '🍌', '🍪', '🥛'],
     ate: ['☕', '🥐', '🍗', '🧃', '🍰', '🥟', '🥪', '🍩'],
     zel: ['🧹', '🧽', '🪣', '🧴', '🔑', '💡', '🔧', '🚪'],
@@ -456,6 +468,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
 
   // Guias "Como Jogar" para todos os minigames
   const GUIA = {
+    triagem: ['🚦 Triagem', 'Leia a regra do momento e decida cada caso. A regra muda a cada 4 acertos.', 'Toque no botão verde (sim) ou vermelho (não).', 'Com E, tudo precisa bater. Com OU, basta um.'],
     rep: ['🛒 Prateleiras', 'Envie cada produto para o setor correto. Produtos marcados como VENCIDO vão para o Descarte.', 'Toque nos botões de setor (ou teclas 1 a 5 no PC).', 'Itens ⭐ Prioridade valem 2 pontos! Fique de olho no cartão PRÓX.'],
     cam: ['🚚 Caminhão', 'Apare caixas, ovos e frutas com o carrinho e desvie das bombas 🧨.', 'Arraste o dedo na tela (ou mouse).', 'O ímã 🧲 puxa toda a carga boa por alguns segundos!'],
     ate: ['🥐 Pedidos', 'Sirva os clientes tocando no item exato que aparece no balão antes da barra esvaziar.', 'Toque nos botões na parte de baixo.', 'Atenção: os botões trocam de lugar a cada acerto! 👑 vale 2.'],
@@ -576,6 +589,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
     S.desc = (S.desc || 0) + v;
     S.rep = Math.max(0, S.rep - 4);
     falhas++;
+    if (!arc) save();
     bip(95, 0.42, 'sawtooth', 0.18);
     if (navigator.vibrate) try { navigator.vibrate(180); } catch (e) {}
     const al = $('alerta');
@@ -627,6 +641,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
 
   function tela(html, buttons = [], keepCanvas = false) {
     limparLoop();
+    box.classList.remove('grade');
     animMenu = !keepCanvas;
     if (!keepCanvas) {
       canvas.width = 640;
@@ -827,18 +842,21 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
     tela(`<h2>📋 Vagas Abertas</h2><p>${msg || 'Escolha uma profissão e faça a entrevista:'}</p>`,
       Object.entries(J).map(([k, j]) => [`${j.ic} ${j.n} · <b>${money(j.s)}</b>`, () => entrevista(k)])
     );
+    grade();
   }
+
+  function grade() { box.classList.add('grade'); ajustaTela(false); }
 
   function entrevista(k) {
     const [p, ops, certa] = J[k].q;
     tela(`<div class="hero"><span class="em">${J[k].ic}</span><h2>Entrevista</h2><p>${p}</p></div>`,
-      ops.map((t, i) => [t, () => i === certa ? contrato(k) : vagas('❌ Não foi dessa vez. Tente outra entrevista!')])
+      mix(ops.map((t, i) => [t, () => i === certa ? contrato(k) : vagas('❌ Não foi dessa vez. Tente outra entrevista!')]))
     );
   }
 
   function contrato(k) {
     const assinar = vt => () => {
-      Object.assign(S, { job: k, vt, desde: S.mes, dia: 1, rep: 60, en: 100, pts: 0, extra: 0, adv: 0, promo: 0, desc: 0 });
+      Object.assign(S, { job: k, vt, visto: '', desde: S.mes, dia: 1, rep: 60, en: 100, pts: 0, extra: 0, adv: 0, promo: 0, desc: 0 });
       save(); semana();
     };
     tela(`<div class="hero success"><span class="em">✍️</span><h2>Carteira Assinada!</h2><p>${J[k].n} · ${money(J[k].s)}/mês</p></div>
@@ -958,6 +976,12 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
 
   // Agenda da semana por profissão
   const AGENDA = {
+    cai: [['triagem', () => triagem('cai')], ['troco', () => trocoGame()], ['pistas', () => pistas('cai')], ['memo', () => memo('cai')], ['carga', () => carga('cai')]],
+    gar: [['pistas', () => pistas('gar')], ['ate', () => ateGame()], ['separar', () => separar('gar')], ['seq', () => seq('gar')], ['triagem', () => triagem('gar')]],
+    vig: [['senha', () => senha('vig')], ['memo', () => memo('vig')], ['triagem', () => triagem('vig')], ['acha', () => acha('vig')], ['energia', () => energiaGame()]],
+    rec: [['pistas', () => pistas('rec')], ['memo', () => memo('rec')], ['triagem', () => triagem('rec')], ['seq', () => seq('rec')], ['trajeto', () => trajeto('rec')]],
+    adm: [['conta', () => contaGame('adm')], ['acha', () => acha('adm')], ['triagem', () => triagem('adm')], ['memo', () => memo('adm')], ['pistas', () => pistas('adm')]],
+    fre: [['triagem', () => triagem('fre')], ['barra', () => barra('fre')], ['carga', () => carga('fre')], ['troco', () => trocoGame()], ['trajeto', () => trajeto('fre')]],
     rep: [['separar', () => separar('rep')], ['rep', () => repGame()], ['trajeto', () => trajeto('rep')], ['cam', () => camGame()], ['energia', () => energiaGame()]],
     ate: [['pistas', () => pistas('ate')], ['ate', () => ateGame()], ['trajeto', () => trajeto('ate')], ['troco', () => trocoGame()], ['energia', () => energiaGame()]],
     zel: [['separar', () => separar('zel')], ['zel', () => zelGame()], ['senha', () => senha('zel')], ['cano', () => canoGame()], ['energia', () => energiaGame()]],
@@ -1142,7 +1166,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
           if (el && el.checked) pago += v;
           else { falta += v; if (n === 'Aluguel') semAlug = true; }
         });
-        if (pago > S.cash + 0.001) { $('av').textContent = 'Saldo insuficiente! Desmarque alguma conta.'; return hitFX(false); }
+        if (pago > 0 && pago > S.cash + 0.001) { $('av').textContent = 'Saldo insuficiente! Desmarque alguma conta.'; return hitFX(false); }
         S.cash -= pago;
         S.div = falta * 1.1;
         S.atraso = semAlug ? (S.atraso || 0) + 1 : 0;
@@ -1628,6 +1652,47 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
   }
 
   // --- MEMÓRIA, SEQUÊNCIA, CAÇA, BARRA, CONTA, ROTA ---
+  const TRIAGEM = {
+    cai: ['APROVAR', 'RECUSAR', '💳', [['Cartão válido', 'Cartão vencido'], ['Senha certa', 'Senha errada'], ['Com limite', 'Sem limite']]],
+    gar: ['SERVIR', 'DEVOLVER', '🍽️', [['Prato quente', 'Prato frio'], ['Mesa certa', 'Mesa errada'], ['Sem alergênico', 'Com alergênico']]],
+    vig: ['LIBERAR', 'BARRAR', '🧍', [['Crachá válido', 'Crachá vencido'], ['Nome na lista', 'Fora da lista'], ['Com documento', 'Sem documento']]],
+    rec: ['ENCAMINHAR', 'AGUARDAR', '🧑‍💼', [['Com horário', 'Sem horário'], ['Cadastro completo', 'Falta cadastro'], ['Sala livre', 'Sala ocupada']]],
+    adm: ['PAGAR', 'DEVOLVER', '🧾', [['Nota assinada', 'Sem assinatura'], ['Valor confere', 'Valor diverge'], ['No prazo', 'Prazo vencido']]],
+    fre: ['ABASTECER', 'ORIENTAR', '🚗', [['Motor desligado', 'Motor ligado'], ['Combustível certo', 'Combustível errado'], ['Sem celular', 'No celular']]]
+  };
+  function triagem(j) {
+    const [sim, nao, em, A] = TRIAGEM[j];
+    let regra, caso, p, n = 0;
+    const vale = c => regra.ou ? regra.t.some(([i, v]) => c[i] === v) : regra.t.every(([i, v]) => c[i] === v);
+    const novaRegra = () => { const q = n >= 8 ? 3 : 2; regra = { ou: az(2) === 1, t: mix([0, 1, 2]).slice(0, q).map(i => [i, az(4) > 0]) }; };
+    const novoCaso = () => { const alvo = az(2) === 1; do caso = [az(2) === 1, az(2) === 1, az(2) === 1]; while (vale(caso) !== alvo); p = 1; };
+    const txt = (t, y, tam, cor = '#fff') => { ctx.font = `800 ${tam}px "Space Grotesk", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = cor; ctx.fillText(t, 240, y); };
+    novaRegra(); novoCaso();
+    arena({
+      dica: 'Siga a regra do momento. Ela muda!', seg: 75, meta: 12, cor: ['#111c3d', '#2a1b52'],
+      passo(G) {
+        p -= 0.0018 + G.ok * 0.00008;
+        txt(`${sim} somente se:`, 80, 22, '#ffd24c');
+        regra.t.forEach(([i, v], k) => txt((k ? (regra.ou ? 'OU ' : 'E ') : '') + A[i][v ? 0 : 1], 112 + k * 30, 24));
+        drawCard(60, 205, 360, 240, '#f8fafc');
+        drawEmoji(em, 240, 260, 64);
+        caso.forEach((v, i) => txt(A[i][v ? 0 : 1], 326 + i * 38, 25, '#111827'));
+        ctx.fillStyle = p < 0.3 ? '#ff5470' : '#2ee59d';
+        ctx.fillRect(60, 455, 360 * clamp(p, 0, 1), 8);
+        drawCard(20, 478, 215, 100, '#15803d'); drawCard(245, 478, 215, 100, '#be123c');
+        ctx.font = '800 24px "Space Grotesk", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(sim, 127, 530); ctx.fillText(nao, 352, 530);
+        if (p <= 0) { G.mau('Demorou demais!', 10); novoCaso(); }
+      },
+      toque(x, y, G) {
+        if (y < 470) return;
+        if ((x < 240) === vale(caso)) { G.bom(x, y); if (++n % 4 === 0) novaRegra(); }
+        else G.mau('Decisão errada!', 18, x, y);
+        novoCaso();
+      }
+    });
+  }
+
   function memo(j) {
     const I = TEMAS[j];
     let C, sel = [], espera = 0, erros = 0, ver = 55;
@@ -2043,7 +2108,8 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
     ['senha', 'zel', () => senha('zel')],
     ['energia', 'zel', () => energiaGame()],
     ['carga', 'obr', () => carga('obr')],
-    ['pistas', 'ate', () => pistas('ate')]
+    ['pistas', 'ate', () => pistas('ate')],
+    ['triagem', 'vig', () => triagem('vig')]
   ];
   function jogaArcade(i) {
     arc = { i }; fase = 0; pontos = 0; combo = 0; maxc = 0; falhas = 0;
@@ -2077,6 +2143,7 @@ main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100
         return [`${nome} · <small>👑 ${M.rec[nome] || 0}</small>`, () => jogaArcade(i)];
       }), ['⬅️ Menu', inicio, 'ghost']]
     );
+    grade();
   }
   function mural() {
     hoje();
