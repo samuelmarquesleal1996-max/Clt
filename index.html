@@ -1,0 +1,2097 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f19">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Vida de CLT — Next-Gen Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Outfit:wght@700;800;900&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090d16;
+  --glass:rgba(18,26,43,0.72);
+  --glass-strong:rgba(20,29,48,0.92);
+  --border:rgba(255,255,255,0.12);
+  --border-glow:rgba(124,92,255,0.45);
+  --ink:#f5f7ff;
+  --muted:#9aa6c3;
+  --accent:#7c5cff;
+  --accent2:#00d4ff;
+  --gold:#ffd24c;
+  --ok:#2ee59d;
+  --bad:#ff5470;
+  --warn:#ff9f43;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:'Inter',system-ui,-apple-system,sans-serif;overflow-x:clip;overscroll-behavior-x:none}
+body::before,body::after{
+  content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(circle at 18% 12%,rgba(124,92,255,0.28),transparent 36%),
+    radial-gradient(circle at 82% 18%,rgba(0,212,255,0.22),transparent 34%),
+    radial-gradient(circle at 50% 88%,rgba(46,229,157,0.14),transparent 40%);
+  filter:blur(32px);animation:drift 16s ease-in-out infinite alternate;
+}
+body::after{
+  background:
+    radial-gradient(circle at 75% 75%,rgba(255,84,112,0.16),transparent 30%),
+    radial-gradient(circle at 25% 70%,rgba(255,210,76,0.12),transparent 28%);
+  animation-duration:22s;animation-direction:alternate-reverse;
+}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-2%,2%,0) scale(1.06)}}
+
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(10px + var(--safe-t)) 12px calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:10px}
+
+/* Topbar */
+.topbar{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:center}
+.icon-btn{
+  background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  color:var(--ink);border:1px solid var(--border);border-radius:14px;
+  padding:10px 12px;font:700 13px/1 'Space Grotesk',sans-serif;
+  display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  box-shadow:0 8px 20px rgba(0,0,0,0.28);transition:transform .15s,border-color .2s,background .2s;
+}
+.icon-btn:active{transform:scale(0.95)}
+.icon-btn:hover{border-color:var(--border-glow)}
+
+/* Canvas Container */
+.stage{
+  position:relative;border-radius:22px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.16);
+  box-shadow:0 20px 50px rgba(0,0,0,0.55),0 0 0 1px rgba(124,92,255,0.15) inset;
+  background:#0f1626;
+}
+canvas{display:block;width:100%;height:auto;touch-action:pan-y}
+.stage.combo-hot{box-shadow:0 20px 50px rgba(0,0,0,0.55),0 0 32px rgba(255,159,67,0.55)}
+
+/* XP / Level Bar */
+.xpbar{
+  position:relative;overflow:hidden;border-radius:16px;
+  background:rgba(16,22,38,0.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);padding:8px 14px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font:800 13px/1.1 'Space Grotesk',sans-serif;
+}
+.xpfill{
+  position:absolute;left:0;top:0;bottom:0;z-index:0;
+  background:linear-gradient(90deg,rgba(124,92,255,0.45),rgba(0,212,255,0.35));
+  transition:width .35s cubic-bezier(.2,.8,.2,1);
+}
+.xpbar span{position:relative;z-index:1}
+
+/* HUD Pills */
+#hud{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{
+  background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:16px;padding:9px 12px;
+  font-size:13px;font-weight:700;display:flex;flex-direction:column;gap:5px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.22);
+}
+.pill-row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.pill b{font-family:'Outfit',sans-serif;font-size:15px}
+.bar{height:7px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .3s ease}
+.bar.en i{background:linear-gradient(90deg,#ffd24c,#2ee59d)}
+.bar.rep i{background:linear-gradient(90deg,#00d4ff,#7c5cff)}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(255,255,255,0.09);border:1px solid rgba(255,255,255,0.14);
+  color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;
+}
+.chip.gold{background:rgba(255,210,76,0.18);border-color:rgba(255,210,76,0.4);color:#ffe48a}
+.chip.ok{background:rgba(46,229,157,0.18);border-color:rgba(46,229,157,0.4);color:#7ef5c3}
+.chip.bad{background:rgba(255,84,112,0.18);border-color:rgba(255,84,112,0.45);color:#ff9bae}
+
+/* Main Card */
+#box{
+  background:var(--glass-strong);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  border:1px solid var(--border);border-radius:24px;padding:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,0.45);
+  animation:rise .28s cubic-bezier(.2,.9,.2,1);
+}
+#box.ok{animation:flashOk .35s ease}
+#box.no{animation:flashNo .35s ease}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes flashOk{40%{border-color:var(--ok);box-shadow:0 0 30px rgba(46,229,157,0.35);transform:scale(1.01)}}
+@keyframes flashNo{25%{border-color:var(--bad);transform:translateX(-8px)}60%{transform:translateX(8px)}}
+
+h2{margin:0 0 6px;font:900 24px/1.15 'Outfit',sans-serif;letter-spacing:-0.02em}
+p{margin:6px 0;color:var(--muted);font-size:14.5px;line-height:1.45}
+p strong,p b{color:var(--ink)}
+
+/* Hero Banner inside box */
+.hero{
+  border-radius:18px;padding:18px 14px;text-align:center;margin-bottom:12px;
+  background:linear-gradient(135deg,rgba(124,92,255,0.45),rgba(0,212,255,0.22));
+  border:1px solid rgba(255,255,255,0.18);
+  box-shadow:0 12px 28px rgba(0,0,0,0.25) inset;
+}
+.hero.danger{background:linear-gradient(135deg,rgba(255,84,112,0.5),rgba(180,35,60,0.35))}
+.hero.success{background:linear-gradient(135deg,rgba(46,229,157,0.45),rgba(0,180,140,0.28))}
+.hero .em{display:block;font-size:48px;line-height:1.15;margin-bottom:4px;filter:drop-shadow(0 8px 16px rgba(0,0,0,0.35))}
+.hero h2{font-size:26px;color:#fff}
+.hero p{color:rgba(255,255,255,0.88);margin:4px 0 0}
+
+/* Buttons */
+.btn{
+  width:100%;margin-top:10px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,0.18);
+  background:linear-gradient(135deg,#8a6bff,#5b42f3);color:#fff;
+  font:800 15px/1.25 'Space Grotesk',sans-serif;cursor:pointer;
+  box-shadow:0 10px 24px rgba(91,66,243,0.38),inset 0 1px 0 rgba(255,255,255,0.28);
+  transition:transform .12s,filter .15s,opacity .15s;
+  text-align:center;
+}
+.btn:active{transform:scale(0.97)}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.btn.gold{background:linear-gradient(135deg,#ffe26a,#f7b731);color:#1a1c29;box-shadow:0 10px 24px rgba(247,183,49,0.35)}
+.btn.ok{background:linear-gradient(135deg,#38ef7d,#11998e);color:#08211a;box-shadow:0 10px 24px rgba(46,229,157,0.3)}
+.btn.ghost{background:rgba(255,255,255,0.07);color:var(--ink);box-shadow:none}
+.btn.bad{background:linear-gradient(135deg,#ff6b81,#d63031);color:#fff;box-shadow:0 10px 24px rgba(214,48,49,0.35)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.grid2 .btn{margin-top:0;padding:12px 10px;font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.grid3 .btn{margin-top:0;padding:12px 6px;font-size:13px}
+
+/* Tutorial Box */
+.tut{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.tut-row{
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);
+  border-radius:14px;padding:10px 12px;font-size:13.5px;color:#e4e9f7;line-height:1.4;
+}
+.tut-row b{display:block;font:800 12px/1 'Space Grotesk',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--accent2);margin-bottom:4px}
+
+/* Prateleiras (Redesigned) */
+.rep-wrap{display:flex;flex-direction:column;gap:10px}
+.rep-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px}
+.rep-card{
+  position:relative;border-radius:20px;padding:18px 14px;text-align:center;
+  background:linear-gradient(180deg,rgba(255,255,255,0.11),rgba(255,255,255,0.04));
+  border:2px solid rgba(255,255,255,0.18);
+  transition:transform .16s ease,border-color .16s ease;
+}
+.rep-card.exp{border-color:var(--bad);background:linear-gradient(180deg,rgba(255,84,112,0.25),rgba(255,84,112,0.08))}
+.rep-card.prio{border-color:var(--gold);background:linear-gradient(180deg,rgba(255,210,76,0.26),rgba(255,210,76,0.08))}
+.rep-card .em{font-size:52px;display:block;line-height:1.1}
+.rep-card .nm{font:900 20px/1.2 'Outfit',sans-serif;color:#fff;margin-top:4px}
+.rep-next{
+  position:absolute;right:10px;top:10px;background:rgba(0,0,0,0.4);
+  border:1px solid rgba(255,255,255,0.16);border-radius:12px;padding:4px 8px;
+  font-size:11px;font-weight:700;color:#d6def5;text-align:center;
+}
+.rep-next span{display:block;font-size:20px;line-height:1.1}
+.rep-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rep-btns .btn{margin-top:0;padding:12px 8px;font-size:14px}
+.rep-btns .btn.desc-btn{grid-column:1 / -1;background:linear-gradient(135deg,#ff5e62,#c0392b);color:#fff}
+
+/* Payslip (Holerite) */
+.holerite{
+  background:#faf8f0;color:#1d2432;border-radius:16px;padding:16px;
+  border:2px dashed #c8c0a8;font-size:14px;margin:8px 0 12px;
+  box-shadow:0 12px 26px rgba(0,0,0,0.28);
+}
+.holerite h3{margin:0 0 8px;font:900 16px/1.2 'Space Grotesk',sans-serif;text-transform:uppercase;border-bottom:2px solid #1d2432;padding-bottom:6px;display:flex;justify-content:space-between}
+.hrow{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid rgba(0,0,0,0.08)}
+.hrow.tot{border-top:2px solid #1d2432;border-bottom:none;margin-top:6px;padding-top:8px;font:900 16px/1.2 'Outfit',sans-serif}
+.hrow .neg{color:#c0392b;font-weight:800}.hrow .pos{color:#1b8a5a;font-weight:800}
+.bill{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);margin-bottom:6px;cursor:pointer;
+}
+.bill input{width:20px;height:20px;accent-color:var(--ok)}
+
+/* Toast Alert */
+#alerta{
+  position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:50;
+  min-width:260px;max-width:90vw;padding:16px 20px;border-radius:20px;
+  background:rgba(214,48,49,0.95);backdrop-filter:blur(12px);color:#fff;
+  border:2px solid rgba(255,255,255,0.65);text-align:center;
+  box-shadow:0 20px 60px rgba(214,48,49,0.6);pointer-events:none;display:none;
+}
+#alerta b{display:block;font:900 32px/1.1 'Outfit',sans-serif;margin:4px 0}
+
+/* Modal */
+#modal{
+  position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:24px;
+  background:rgba(6,9,18,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.modal-card{
+  width:100%;max-width:360px;background:var(--glass-strong);border:1px solid var(--border);
+  border-radius:24px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.6);
+}
+.modal-card h2{font-size:28px;margin-bottom:6px}
+
+.floater{
+  position:fixed;pointer-events:none;z-index:55;transform:translate(-50%,-50%);
+  font:900 24px/1 'Outfit',sans-serif;text-shadow:0 4px 12px rgba(0,0,0,0.75);white-space:nowrap;
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+main.compacto #stage,main.compacto #xpbar,main.mini #hud{display:none}
+main.mini #box{padding:10px}
+main.mini .hero{padding:10px}
+main.mini .hero .em{font-size:32px}
+main.mini .tut-row{padding:7px 10px;font-size:13px}
+main.mini p{margin:4px 0}
+main.mini #box .btn{padding-top:10px;padding-bottom:10px;margin-top:6px}
+main.jogo #stage canvas{width:min(100%,calc((100vh - 110px) * .8));width:min(100%,calc((100dvh - 110px) * .8));margin:0 auto}
+</style>
+</head>
+<body>
+<main>
+  <nav class="topbar" aria-label="Controles principais">
+    <button class="icon-btn" id="btnMenu" type="button">🏠 Menu</button>
+    <button class="icon-btn" id="btnPause" type="button">⏸️ Pausa</button>
+    <button class="icon-btn" id="btnAudio" type="button" aria-label="Modo de áudio">🔊</button>
+    <button class="icon-btn" id="btnStats" type="button" aria-label="Resumo da carreira">📊</button>
+  </nav>
+
+  <div class="stage" id="stage">
+    <canvas id="c" width="640" height="384" aria-label="Cena do jogo"></canvas>
+  </div>
+
+  <div class="xpbar" id="xpbar">
+    <div class="xpfill" id="xpfill" style="width:0%"></div>
+    <span id="xpLvl">Nv 1 Estagiário</span>
+    <span id="xpPts">0 pts</span>
+    <span id="xpCombo" style="color:var(--gold)"></span>
+  </div>
+
+  <div id="hud"></div>
+  <section id="box" aria-live="polite"></section>
+</main>
+
+<div id="alerta" role="alert"></div>
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const canvas = $('c');
+  const ctx = canvas.getContext('2d');
+  const box = $('box');
+  const hud = $('hud');
+  const stage = $('stage');
+
+  const rnd = a => a[(Math.random() * a.length) | 0];
+  const az = n => (Math.random() * n) | 0;
+  const mix = a => [...a].sort(() => Math.random() - 0.5);
+  const money = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const DIAS = 5;
+  let audioCtx = null;
+  let audioMode = 0; // 0: tudo, 1: só efeitos, 2: mudo
+  let noteIdx = 0;
+  let frame = 0;
+  let animMenu = true;
+  let pausado = false;
+  let timer = null;
+  let alertTimeout = null;
+  let keyHandler = null;
+  let falhas = 0;
+  let fase = 0;
+  let combo = 0, maxc = 0, pontos = 0;
+  let arc = null; // null = carreira, {i} = arcade
+
+  // Estado salvo
+  const novoEstado = () => ({
+    job: null, mes: 1, dia: 1, cash: 250, rep: 60, en: 100,
+    pts: 0, extra: 0, vt: true, atraso: 0, fgts: 0, div: 0,
+    adv: 0, desc: 0, promo: 0, visto: '', itens: {}, totalMeses: 0
+  });
+  let S = novoEstado();
+  const save = () => { try { localStorage.setItem('clt_pro_v1', JSON.stringify(S)); } catch (e) {} };
+
+  let M = { xp: 0, rec: {}, con: [], dia: '', h: 0, c: 0, f: 0, pago: [] };
+  try { Object.assign(M, JSON.parse(localStorage.getItem('clt_pro_meta') || '{}')); } catch (e) {}
+  const saveM = () => { try { localStorage.setItem('clt_pro_meta', JSON.stringify(M)); } catch (e) {} };
+
+  const CARGOS = ['Estagiário','Auxiliar','Assistente','Analista','Líder','Supervisor','Gerente','Diretor','Lenda da Firma'];
+  const nivel = () => 1 + Math.floor(Math.sqrt((M.xp || 0) / 250));
+  const cargo = () => CARGOS[Math.min(CARGOS.length - 1, nivel() - 1)];
+
+  // Áudio Web Audio API
+  const TRILHAS = {
+    x: [262, 0, 330, 392, 0, 330, 294, 0],
+    rep: [330, 392, 440, 392, 523, 440, 392, 330],
+    ate: [392, 494, 587, 494, 440, 523, 659, 523],
+    zel: [294, 0, 370, 440, 370, 0, 330, 247],
+    mot: [440, 523, 659, 523, 587, 698, 659, 523],
+    coz: [349, 440, 523, 440, 392, 494, 587, 494],
+    obr: [196, 0, 262, 196, 233, 0, 294, 262]
+  };
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      setInterval(() => {
+        if (pausado || audioMode !== 0 || !audioCtx || audioCtx.state !== 'running') return;
+        const m = TRILHAS[S.job || 'x'];
+        const f = m[noteIdx % 8];
+        if (f) bip(f, 0.22, 'triangle', 0.032, 0, true);
+        if (noteIdx % 4 === 0) bip(m[0] / 2, 0.3, 'sine', 0.025, 0, true);
+        noteIdx++;
+      }, 260);
+    }
+    if (audioCtx && audioCtx.state === 'suspended' && !pausado) audioCtx.resume().catch(() => {});
+  }
+  function bip(f, d = 0.12, type = 'triangle', vol = 0.08, delay = 0, isMusic = false) {
+    if (!audioCtx || !f) return;
+    if (audioMode === 2) return;
+    if (isMusic && audioMode !== 0) return;
+    try {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const t = audioCtx.currentTime + delay;
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  const toca = arr => arr.forEach((f, i) => bip(f, 0.16, 'triangle', 0.09, i * 0.09));
+  document.addEventListener('pointerdown', initAudio, { passive: true });
+  $('btnAudio').onclick = () => {
+    audioMode = (audioMode + 1) % 3;
+    $('btnAudio').textContent = ['🔊', '🔔', '🔇'][audioMode];
+    initAudio();
+    if (audioMode < 2) bip(520, 0.09);
+  };
+
+  // Profissões
+  const J = {
+    rep: {
+      n: 'Repositor de mercado', ic: '🛒', s: 1750, cor: ['#16a34a', '#0ea5e9'],
+      q: ['Chegou leite novo. Onde vai o mais antigo?', ['Na frente (PVPS)', 'No fundo da prateleira'], 0],
+      ev: [
+        ['Um cliente pede ajuda para achar o café.', ['Levo até a prateleira', 8, -8, 0], ['Aponto de longe', -6, 0, 0]],
+        ['Você derrubou um pote de molho.', ['Aviso o líder e limpo', 5, -10, 0], ['Empurro para debaixo da gôndola', -20, 0, 0]],
+        ['O líder pede 2 horas extras.', ['Aceito', 6, -22, 75], ['Hoje não posso', -3, 6, 0]]
+      ]
+    },
+    ate: {
+      n: 'Atendente de balcão', ic: '☕', s: 1700, cor: ['#f97316', '#e11d48'],
+      q: ['O cliente reclama alto. O que você faz?', ['Discuto na hora', 'Escuto com calma e resolvo'], 1],
+      ev: [
+        ['O caixa sobrou R$ 20 no fechamento.', ['Informo o gerente', 10, 0, 0], ['Fico com o dinheiro', -30, 0, 20]],
+        ['Cliente conhecido quer fiado.', ['Explico que não pode', 4, -5, 0], ['Anoto no caderninho', -12, 0, -15]],
+        ['Colega pede para cobrir o turno.', ['Cubro', 8, -20, 65], ['Recuso', -2, 6, 0]]
+      ]
+    },
+    zel: {
+      n: 'Zelador', ic: '🧹', s: 1800, cor: ['#0284c7', '#4f46e5'],
+      q: ['Antes de usar um produto químico forte?', ['Leio o rótulo e uso luvas', 'Misturo com água sanitária'], 0],
+      ev: [
+        ['Um morador molhou a escada.', ['Coloco placa de aviso', 9, -5, 0], ['Deixo secar sozinha', -15, 0, 0]],
+        ['Você achou uma carteira no hall.', ['Entrego ao síndico', 12, 0, 0], ['Guardo para mim', -35, 0, 50]],
+        ['Pedem um conserto fora da sua função.', ['Ajudo com cuidado', 7, -16, 35], ['Chamo um técnico', 2, 0, 0]]
+      ]
+    },
+    mot: {
+      n: 'Entregador de moto', ic: '🛵', s: 1950, cor: ['#10b981', '#f59e0b'],
+      q: ['O semáforo ficou vermelho e a entrega está atrasada.', ['Espero abrir', 'Furo o sinal'], 0],
+      ev: [
+        ['O cliente não atende o interfone.', ['Ligo e espero', 6, -8, 0], ['Largo na calçada', -12, 0, 0]],
+        ['Ofereceram gorjeta para furar a fila.', ['Recuso', 8, 0, 0], ['Aceito', -12, 0, 30]]
+      ]
+    },
+    coz: {
+      n: 'Chapeiro de lanchonete', ic: '🍔', s: 1850, cor: ['#ef4444', '#f59e0b'],
+      q: ['A carne caiu no chão durante o rush.', ['Descarto e faço outra', 'Volto para a chapa'], 0],
+      ev: [
+        ['O gás da chapa está com cheiro forte.', ['Fecho e aviso o gerente', 10, 0, 0], ['Continuo trabalhando', -12, -10, 0]],
+        ['Pedem para ficar até fechar.', ['Fico', 7, -18, 65], ['Vou embora', -3, 8, 0]]
+      ]
+    },
+    obr: {
+      n: 'Ajudante de obra', ic: '🏗️', s: 1900, cor: ['#f59e0b', '#7c5cff'],
+      q: ['Vai subir no andaime. O que faz antes?', ['Coloco cinto e capacete', 'Subo rápido'], 0],
+      ev: [
+        ['O mestre pede para carregar peso demais sozinho.', ['Peço ajuda', 6, 0, 0], ['Carrego assim mesmo', 2, -32, 0]],
+        ['Sobrou material na obra.', ['Devolvo ao estoque', 8, -5, 0], ['Levo para casa', -30, 0, 40]]
+      ]
+    }
+  };
+
+  const ITENS = {
+    marmita: ['🍱 Marmiteira', 120, 'Mercado R$ 80 mais barato'],
+    cama: ['🛏️ Colchão novo', 250, '+15 energia toda folga'],
+    bike: ['🚲 Bicicleta', 300, 'Zera gasto de ônibus'],
+    cafe: ['☕ Garrafa térmica', 160, '+10% de tempo extra'],
+    fone: ['🎧 Fone de ouvido', 140, '+3 reputação ao descansar']
+  };
+
+  const CON = {
+    c5: ['Pegando o jeito', 'Combo de 5 acertos'],
+    c15: ['Máquina', 'Combo de 15 acertos'],
+    c30: ['Imparável', 'Combo de 30 acertos'],
+    p5: ['Cinco estrelas', 'Vença 5 tarefas'],
+    f5: ['Hora extra', 'Chegue à fase 5 no Arcade'],
+    n5: ['Carreira sólida', 'Alcance o nível 5']
+  };
+
+  const TEMAS = {
+    rep: ['🍚', '🧃', '🧼', '🧀', '🥫', '🍌', '🍪', '🥛'],
+    ate: ['☕', '🥐', '🍗', '🧃', '🍰', '🥟', '🥪', '🍩'],
+    zel: ['🧹', '🧽', '🪣', '🧴', '🔑', '💡', '🔧', '🚪'],
+    mot: ['📦', '🍕', '🔑', '🗺️', '⛽', '🚦', '📱', '🪖'],
+    coz: ['🍔', '🍟', '🥓', '🍅', '🧅', '🧀', '🥬', '🌭'],
+    obr: ['🧱', '🔨', '🪛', '🪚', '📏', '🪣', '⛑️', '🔩']
+  };
+
+  // Guias "Como Jogar" para todos os minigames
+  const GUIA = {
+    rep: ['🛒 Prateleiras', 'Envie cada produto para o setor correto. Produtos marcados como VENCIDO vão para o Descarte.', 'Toque nos botões de setor (ou teclas 1 a 5 no PC).', 'Itens ⭐ Prioridade valem 2 pontos! Fique de olho no cartão PRÓX.'],
+    cam: ['🚚 Caminhão', 'Apare caixas, ovos e frutas com o carrinho e desvie das bombas 🧨.', 'Arraste o dedo na tela (ou mouse).', 'O ímã 🧲 puxa toda a carga boa por alguns segundos!'],
+    ate: ['🥐 Pedidos', 'Sirva os clientes tocando no item exato que aparece no balão antes da barra esvaziar.', 'Toque nos botões na parte de baixo.', 'Atenção: os botões trocam de lugar a cada acerto! 👑 vale 2.'],
+    troco: ['💵 Troco', 'Some as cédulas para entregar o troco exato que aparece no visor.', 'Toque nas notas de R$ 1, R$ 2, R$ 5 ou R$ 10.', 'Passou do valor? Conta como erro na hora.'],
+    zel: ['🪳 Dedetização', 'Esmague as baratas 🪳 e ratos 🐀 que correm pela tela.', 'Toque diretamente nas pragas.', 'O 🐀 precisa de 3 toques. Não quebre os vasos 🏺!'],
+    cano: ['🔧 Vazamentos', 'Tape os canos furados antes que a água alague o porão.', 'Toque nos pontos com jato d\'água 💦.', 'Vazamentos grandes pedem 3 toques rápidos.'],
+    moto: ['🛵 Entregas', 'Desvie dos carros, ônibus e cones enquanto coleta os pacotes 📦.', 'Toque à esquerda ou à direita da moto para mudar de faixa.', 'O raio ⚡ ativa o turbo invencível!'],
+    chapa: ['🍔 Chapa', 'Vire o hambúrguer quando a barra ficar VERDE e sirva quando ficar verde de novo.', 'Toque na carne no ponto certo.', 'Se pegar fogo 🔥, toque 3 vezes rápido para apagar!'],
+    obra: ['🏗️ Parede', 'Solte o bloco em movimento o mais alinhado possível sobre a pilha.', 'Toque em qualquer lugar da tela (ou Espaço).', '2 encaixes perfeitos seguidos alargam o bloco!'],
+    memo: ['🃏 Conferência', 'Memorize as cartas nos primeiros segundos e encontre todos os pares iguais.', 'Toque em duas cartas por vez.', 'A cada 3 pares errados você leva punição.'],
+    seq: ['🔁 Ordem de serviço', 'Observe a sequência de blocos que acende em amarelo e repita na mesma ordem.', 'Toque nos botões depois que aparecer SUA VEZ.', 'A sequência aumenta em +1 passo a cada acerto.'],
+    acha: ['🔎 Caça ao item', 'Encontre e toque no item mostrado no topo no meio dos outros em movimento.', 'Toque diretamente no item alvo.', 'Clicar no item errado ou deixar o tempo acabar gera punição.'],
+    barra: ['🎯 No ponto certo', 'Pare o ponteiro branco exatamente dentro da faixa verde.', 'Toque em qualquer lugar da tela (ou Espaço).', 'A faixa verde fica mais estreita e rápida conforme você acerta!'],
+    conta: ['🧮 Fechar a conta', 'Calcule o total dos itens multiplicados pelos preços e escolha a resposta certa.', 'Toque em uma das 3 opções no rodapé.', 'Não deixe a barra amarela zerar.'],
+    rota: ['🗺️ Melhor caminho', 'Memorize o trajeto amarelo do início até a bandeira 🏁 e refaça passo a passo.', 'Toque nas casas adjacentes na mesma ordem.', 'Tocar fora do caminho reinicia a tentativa.'],
+    separar: ['📦 Separar mercadorias', 'Deixe cada coluna com apenas um tipo de item usando as duas colunas vazias.', 'Toque na coluna de origem e depois na de destino.', 'Só é permitido empilhar sobre item igual ou coluna vazia.'],
+    trajeto: ['🗺️ Menor rota', 'Saindo da casa 🏠, visite todos os pontos percorrendo o menor caminho possível.', 'Toque nos pontos na ordem desejada.', 'Você pode ver a distância gasta e o limite no topo.'],
+    senha: ['🔐 Cadeado do estoque', 'Descubra a combinação secreta de 4 itens (sem repetir).', 'Toque nos 4 itens para testar. Toque no visor para apagar.', '✅ = certo no lugar · 🔄 = existe na senha, outro lugar.'],
+    energia: ['💡 Quadro de força', 'Apague todas as lâmpadas acesas 💡 do painel.', 'Toque em uma lâmpada para inverter ela e as vizinhas.', 'Planeje antes de tocar: os movimentos são contados!'],
+    carga: ['⚖️ Carga máxima', 'Escolha a combinação de itens com MAIOR valor (R$) sem passar do limite de peso.', 'Toque nos itens para selecionar e depois em ENVIAR.', 'Apenas a melhor combinação possível é aceita.'],
+    pistas: ['📋 Ordem pelas pistas', 'Leia as pistas lógicas na tela e monte a ordem exata das 4 tarefas.', 'Toque nos itens na ordem (1ª à 4ª). Toque no visor para apagar.', 'Sempre existe exatamente uma resposta correta.']
+  };
+
+  // Utilitários de UI
+  function voa(text, x, y, color = '#ffd24c', size = 22) {
+    const el = document.createElement('div');
+    el.className = 'floater';
+    el.textContent = text;
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    el.style.color = color;
+    el.style.fontSize = size + 'px';
+    document.body.appendChild(el);
+    el.animate(
+      [{ transform: 'translate(-50%,-50%) scale(.8)', opacity: 1 }, { transform: 'translate(-50%,-150%) scale(1.1)', opacity: 0 }],
+      { duration: 760, easing: 'cubic-bezier(.2,.8,.2,1)' }
+    ).onfinish = () => el.remove();
+  }
+  function festa() {
+    const colors = ['#7c5cff', '#00d4ff', '#ffd24c', '#2ee59d', '#ff5470'];
+    for (let i = 0; i < 36; i++) {
+      const p = document.createElement('div');
+      p.style.cssText = `position:fixed;left:${Math.random()*100}vw;top:-12px;width:8px;height:14px;border-radius:3px;background:${rnd(colors)};z-index:54;pointer-events:none`;
+      document.body.appendChild(p);
+      p.animate(
+        [{ transform: 'translateY(0) rotate(0deg)', opacity: 1 }, { transform: `translateY(105vh) rotate(${Math.random()*720}deg)`, opacity: 0 }],
+        { duration: 900 + Math.random() * 800, easing: 'ease-in' }
+      ).onfinish = () => p.remove();
+    }
+  }
+  function hitFX(ok) {
+    ok ? toca([587, 880]) : bip(140, 0.22, 'sawtooth', 0.12);
+    box.classList.remove('ok', 'no');
+    void box.offsetWidth;
+    box.classList.add(ok ? 'ok' : 'no');
+  }
+  function hoje() {
+    const d = new Date().toDateString();
+    if (M.dia !== d) { M.dia = d; M.h = M.c = M.f = 0; M.pago = []; }
+  }
+  const METAS = () => [
+    ['Acerte 60 vezes', M.h || 0, 60],
+    ['Faça combo de 12', M.c || 0, 12],
+    ['Vença 5 tarefas', M.f || 0, 5]
+  ];
+  function checkMetas() {
+    METAS().forEach(([n, v, m], i) => {
+      if (v >= m && !M.pago[i]) {
+        M.pago[i] = 1; M.xp = (M.xp || 0) + 300;
+        festa(); voa('🎯 Meta: ' + n, innerWidth / 2, 130, '#2ee59d', 20);
+      }
+    });
+  }
+  function ganhaConquista(k) {
+    if (M.con.includes(k)) return;
+    M.con.push(k); M.xp = (M.xp || 0) + 200;
+    festa(); voa('🏆 ' + CON[k][0], innerWidth / 2, 95, '#ffd24c', 22);
+  }
+  function updateXP() {
+    const lv = nivel();
+    const a = 250 * (lv - 1) ** 2;
+    const b = 250 * lv ** 2;
+    const pct = clamp(((M.xp || 0) - a) / (b - a) * 100, 0, 100);
+    $('xpfill').style.width = pct + '%';
+    $('xpLvl').textContent = `Nv ${lv} · ${cargo()}`;
+    $('xpPts').textContent = `${pontos} pts`;
+    $('xpCombo').textContent = combo > 1 ? `🔥 x${combo}` : '';
+    stage.classList.toggle('combo-hot', combo >= 10);
+  }
+  function ponto(cx, cy) {
+    hoje();
+    combo++;
+    maxc = Math.max(maxc, combo);
+    const mult = Math.min(5, 1 + Math.floor(combo / 5));
+    const p = 100 * mult;
+    const antes = nivel();
+    pontos += p;
+    M.xp = (M.xp || 0) + 10 * mult;
+    M.h = (M.h || 0) + 1;
+    M.c = Math.max(M.c || 0, combo);
+    const r = canvas.getBoundingClientRect();
+    voa('+' + p, r.left + (cx != null ? cx : 0.5) * r.width, r.top + (cy != null ? cy : 0.5) * r.height, mult > 2 ? '#ff9f43' : '#ffd24c', 22 + mult * 3);
+    bip(420 + Math.min(combo, 18) * 38, 0.11, 'triangle', 0.09);
+    if (combo === 5) ganhaConquista('c5');
+    if (combo === 15) ganhaConquista('c15');
+    if (combo === 30) ganhaConquista('c30');
+    if (nivel() > antes) {
+      festa();
+      voa(`⬆️ Nível ${nivel()}: ${cargo()}`, innerWidth / 2, 180, '#00d4ff', 26);
+      if (nivel() >= 5) ganhaConquista('n5');
+    }
+    checkMetas();
+    saveM();
+    updateXP();
+  }
+  function pune(msg, v) {
+    combo = 0;
+    S.desc = (S.desc || 0) + v;
+    S.rep = Math.max(0, S.rep - 4);
+    falhas++;
+    bip(95, 0.42, 'sawtooth', 0.18);
+    if (navigator.vibrate) try { navigator.vibrate(180); } catch (e) {}
+    const al = $('alerta');
+    al.innerHTML = `💥 ${msg}<b>-R$ ${v}</b><small>⭐ -4 · erro ${falhas} de 3</small>`;
+    al.style.display = 'block';
+    clearTimeout(alertTimeout);
+    alertTimeout = setTimeout(() => { al.style.display = 'none'; }, 1250);
+    renderHUD();
+    updateXP();
+  }
+  const ritmo = () => 1 + fase * 0.12 + ((S.mes || 1) - 1) * 0.06;
+  const prazo = base => {
+    const bonusCafe = S.itens && S.itens.cafe ? 1.1 : 1;
+    return Math.round(base * (S.en < 30 ? 0.78 : 1) * bonusCafe);
+  };
+
+  function soltaCanvas() {
+    canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null;
+    canvas.style.touchAction = '';
+    keyHandler = null;
+  }
+  function limparLoop() {
+    if (timer) { clearInterval(timer); clearTimeout(timer); timer = null; }
+    soltaCanvas();
+  }
+  function renderHUD() {
+    if (!S.job) {
+      hud.innerHTML = `
+        <div class="pill"><div class="pill-row"><span>Status</span><b>Desempregado</b></div></div>
+        <div class="pill"><div class="pill-row"><span>Saldo</span><b style="color:var(--gold)">${money(S.cash)}</b></div></div>`;
+      return;
+    }
+    const eq = Object.keys(S.itens || {}).map(k => ITENS[k] ? ITENS[k][0].split(' ')[0] : '').join(' ');
+    hud.innerHTML = `
+      <div class="pill">
+        <div class="pill-row"><span>📅 Mês ${S.mes} · Dia ${Math.min(S.dia, DIAS)}/${DIAS}</span><b style="color:var(--gold)">${money(S.cash)}</b></div>
+        <div class="badges">
+          <span class="chip ${S.adv ? 'bad' : ''}">⚠️ ${S.adv || 0}/3</span>
+          <span class="chip">💸 -R$ ${S.desc || 0}</span>
+          ${eq ? `<span class="chip ok">${eq}</span>` : ''}
+        </div>
+      </div>
+      <div class="pill">
+        <div class="pill-row"><span>⚡ Energia ${Math.round(S.en)}</span><span>⭐ Rep ${Math.round(S.rep)}</span></div>
+        <div class="bar en"><i style="width:${clamp(S.en,0,100)}%"></i></div>
+        <div class="bar rep"><i style="width:${clamp(S.rep,0,100)}%"></i></div>
+      </div>`;
+  }
+
+  function tela(html, buttons = [], keepCanvas = false) {
+    limparLoop();
+    animMenu = !keepCanvas;
+    if (!keepCanvas) {
+      canvas.width = 640;
+      canvas.height = 384;
+      drawScene();
+    }
+    renderHUD();
+    updateXP();
+    box.innerHTML = html;
+    buttons.forEach(([label, fn, cls = '']) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + cls;
+      b.innerHTML = label;
+      b.onclick = () => { initAudio(); bip(520, 0.08); fn(); };
+      box.appendChild(b);
+    });
+    ajustaTela(keepCanvas);
+  }
+  // Encaixa a tela na altura do celular, escondendo a cena e os painéis só quando preciso
+  function ajustaTela(jogando) {
+    const m = document.querySelector('main');
+    m.classList.remove('compacto', 'mini', 'jogo');
+    window.scrollTo(0, 0);
+    if (jogando) return m.classList.add('jogo');
+    const sobra = () => document.documentElement.scrollHeight > window.innerHeight + 4;
+    if (sobra()) m.classList.add('compacto');
+    if (sobra()) m.classList.add('mini');
+  }
+
+  // Cenário Next-Gen em Canvas (DPR limpo, 60fps suave no menu)
+  function drawScene() {
+    const w = 640, h = 384;
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+    }
+    const j = S.job;
+    const t = frame * 0.04;
+    const pal = j ? J[j].cor : ['#7c5cff', '#00d4ff'];
+
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(0.55, '#1e293b');
+    bg.addColorStop(1, '#090d16');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Glows volumétricos
+    const g1 = ctx.createRadialGradient(w * 0.25 + Math.sin(t) * 20, h * 0.28, 10, w * 0.25, h * 0.28, 220);
+    g1.addColorStop(0, pal[0] + '66');
+    g1.addColorStop(1, 'transparent');
+    ctx.fillStyle = g1; ctx.fillRect(0, 0, w, h);
+
+    const g2 = ctx.createRadialGradient(w * 0.78 - Math.cos(t) * 24, h * 0.35, 10, w * 0.78, h * 0.35, 240);
+    g2.addColorStop(0, pal[1] + '55');
+    g2.addColorStop(1, 'transparent');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, w, h);
+
+    // Skyline moderno com parallax
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    for (let i = 0; i < 12; i++) {
+      const bw = 42 + (i * 19) % 36;
+      const bh = 90 + (i * 47) % 130;
+      const bx = i * 56 - ((t * 6) % 56);
+      ctx.beginPath();
+      ctx.roundRect(bx, h - bh - 36, bw, bh + 36, [10, 10, 0, 0]);
+      ctx.fill();
+    }
+
+    // Chão reflexivo
+    const fl = ctx.createLinearGradient(0, h - 54, 0, h);
+    fl.addColorStop(0, 'rgba(255,255,255,0.12)');
+    fl.addColorStop(1, 'rgba(9,13,22,0.95)');
+    ctx.fillStyle = fl;
+    ctx.fillRect(0, h - 54, w, 54);
+    ctx.fillStyle = pal[1] + '66';
+    ctx.fillRect(0, h - 54, w, 2);
+
+    // Partículas flutuantes
+    for (let i = 0; i < 18; i++) {
+      const px = ((i * 97 + t * 28) % (w + 20)) - 10;
+      const py = 50 + Math.sin(t + i * 1.7) * 28 + (i * 17) % 180;
+      const r = 1.8 + (i % 3);
+      ctx.fillStyle = i % 2 ? pal[0] + 'aa' : '#ffffff66';
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Emblema central flutuante
+    const cx = w / 2, cy = h * 0.44 + Math.sin(t * 1.8) * 7;
+    ctx.save();
+    ctx.shadowColor = pal[0];
+    ctx.shadowBlur = 32;
+    ctx.fillStyle = 'rgba(20,28,46,0.82)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.font = '56px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(j ? J[j].ic : '💼', cx, cy + 3);
+
+    // Título elegante
+    ctx.font = '900 28px Outfit, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(j ? J[j].n.toUpperCase() : 'VIDA DE CLT', cx, cy + 88);
+    ctx.font = '700 14px "Space Grotesk", sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.fillText(j ? `MÊS ${S.mes} · DIA ${Math.min(S.dia, DIAS)} DE ${DIAS}` : 'NEXT-GEN EDITION', cx, cy + 114);
+  }
+  setInterval(() => {
+    if (!pausado && animMenu) {
+      frame++;
+      drawScene();
+    }
+  }, 40);
+
+  // Modal de Pausa / Menu / Resumo
+  function openModal(title, body, actions) {
+    pausado = true;
+    if (audioCtx) audioCtx.suspend().catch(() => {});
+    const card = $('modalCard');
+    card.innerHTML = `<h2>${title}</h2><p>${body}</p>`;
+    actions.forEach(([t, f, cls = '']) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + cls;
+      b.innerHTML = t;
+      b.onclick = f;
+      card.appendChild(b);
+    });
+    $('modal').style.display = 'grid';
+  }
+  function closeModal() {
+    pausado = false;
+    $('modal').style.display = 'none';
+    if (audioCtx && audioMode < 2) audioCtx.resume().catch(() => {});
+  }
+  const abrirPausa = () => openModal('⏸️ Jogo Pausado', 'Tudo parado. Respire e volte quando estiver pronto.', [
+    ['▶️ Continuar', closeModal, 'ok'],
+    ['🏠 Menu principal', () => { closeModal(); inicio(); }, 'ghost']
+  ]);
+  const abrirMenuModal = () => openModal('🏠 Ir para o menu?', 'Na carreira, o dia atual será reiniciado. No Arcade, a partida atual será encerrada.', [
+    ['▶️ Continuar jogando', closeModal, 'ok'],
+    ['🏠 Sair para o menu', () => { closeModal(); inicio(); }, 'bad']
+  ]);
+  const abrirResumo = () => openModal('📊 Resumo da Carreira', `
+    <b>Nível ${nivel()}</b> · ${cargo()}<br>
+    XP total: <b>${M.xp || 0}</b><br>
+    Profissão: <b>${S.job ? J[S.job].n : 'Desempregado'}</b><br>
+    Saldo: <b>${money(S.cash)}</b> · FGTS: <b>${money(S.fgts)}</b><br>
+    Conquistas: <b>${M.con.length}/${Object.keys(CON).length}</b>
+  `, [['Fechar', closeModal, 'gold']]);
+
+  $('btnPause').onclick = abrirPausa;
+  $('btnMenu').onclick = abrirMenuModal;
+  $('btnStats').onclick = abrirResumo;
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+      if ($('modal').style.display === 'grid') closeModal();
+      else abrirPausa();
+      return;
+    }
+    if (!pausado && keyHandler) keyHandler(e);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !pausado && !animMenu) abrirPausa();
+  });
+
+  // Fluxo Principal
+  function inicio() {
+    arc = null; fase = 0; pontos = 0; combo = 0; maxc = 0;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('clt_pro_v1') || 'null'); } catch (e) {}
+    const btns = [];
+    if (saved && saved.job) btns.push(['▶️ Continuar carreira', () => { S = saved; semana(); }, 'ok']);
+    btns.push(['🚀 Novo jogo (Carreira)', () => { S = novoEstado(); vagas(); }, 'gold']);
+    btns.push(['🕹️ Modo Arcade', arcade, '']);
+    btns.push(['🎯 Metas e conquistas', mural, 'ghost']);
+    btns.push(['💾 Backup do progresso', backup, 'ghost']);
+    tela(`
+      <div class="hero">
+        <span class="em">💼</span>
+        <h2>Vida de CLT</h2>
+        <p>Conquiste seu emprego, vença os desafios do expediente e faça o salário durar até o fim do mês.</p>
+      </div>`, btns);
+  }
+
+  function vagas(msg = '') {
+    S.job = null; save();
+    tela(`<h2>📋 Vagas Abertas</h2><p>${msg || 'Escolha uma profissão e faça a entrevista:'}</p>`,
+      Object.entries(J).map(([k, j]) => [`${j.ic} ${j.n} · <b>${money(j.s)}</b>`, () => entrevista(k)])
+    );
+  }
+
+  function entrevista(k) {
+    const [p, ops, certa] = J[k].q;
+    tela(`<div class="hero"><span class="em">${J[k].ic}</span><h2>Entrevista</h2><p>${p}</p></div>`,
+      ops.map((t, i) => [t, () => i === certa ? contrato(k) : vagas('❌ Não foi dessa vez. Tente outra entrevista!')])
+    );
+  }
+
+  function contrato(k) {
+    const assinar = vt => () => {
+      Object.assign(S, { job: k, vt, desde: S.mes, dia: 1, rep: 60, en: 100, pts: 0, extra: 0, adv: 0, promo: 0, desc: 0 });
+      save(); semana();
+    };
+    tela(`<div class="hero success"><span class="em">✍️</span><h2>Carteira Assinada!</h2><p>${J[k].n} · ${money(J[k].s)}/mês</p></div>
+      <p>Quer <strong>Vale-Transporte</strong>? Desconta 6% do salário. Sem ele (e sem bicicleta), você paga R$ 220 de ônibus.</p>`, [
+      ['🚌 Quero vale-transporte', assinar(true), 'ok'],
+      ['🚶 Não quero', assinar(false), 'ghost']
+    ]);
+  }
+
+  // Como Jogar (obrigatório antes de todo minigame)
+  function explica(id, startFn) {
+    M.tut = M.tut || {};
+    if (M.tut[id]) return conta(startFn);
+    M.tut[id] = 1; saveM();
+    const [titulo, obj, ctrl, dica] = GUIA[id] || ['Minigame', 'Complete o objetivo antes do tempo acabar.', 'Use toque ou clique.', 'Mantenha o combo para mais pontos!'];
+    tela(`
+      <div class="hero">
+        <span class="em">${titulo.split(' ')[0]}</span>
+        <h2>${titulo.slice(titulo.indexOf(' ') + 1)}</h2>
+        <p>Como jogar</p>
+      </div>
+      <div class="tut">
+        <div class="tut-row"><b>🎯 Objetivo</b>${obj}</div>
+        <div class="tut-row"><b>🎮 Controles</b>${ctrl}</div>
+        <div class="tut-row"><b>💡 Dica</b>${dica}</div>
+      </div>`,
+      [['▶️ Começar!', () => conta(startFn), 'gold']]
+    );
+    keyHandler = e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); conta(startFn); }
+    };
+  }
+
+  function conta(fn) {
+    let n = 3;
+    tela(`<div class="hero"><h2 id="cd" style="font-size:74px;margin:10px 0">3</h2><p>Prepare-se!</p></div>`);
+    bip(440, 0.14);
+    timer = setInterval(() => {
+      if (pausado) return;
+      n--;
+      const el = $('cd');
+      if (n > 0) {
+        if (el) el.textContent = n;
+        bip(440, 0.14);
+      } else {
+        clearInterval(timer); timer = null;
+        toca([587, 880, 1175]);
+        fn();
+      }
+    }, 520);
+  }
+
+  // Perrengues
+  const PER = [
+    ['🚌 O ônibus quebrou no caminho.', ['Pegar carro de app', 28, 0, 0, 0], ['Esperar e atrasar', 0, -5, -6, 25]],
+    ['🌧️ Temporal na hora de sair.', ['Comprar guarda-chuva', 20, 0, 0, 0], ['Ir na chuva mesmo', 0, -18, 0, 0]],
+    ['🤒 Você acordou com febre.', ['Ir ao posto e pegar atestado', 0, 12, 0, 0], ['Faltar sem atestado', 0, 20, -10, 58], ['Trabalhar doente', 0, -28, 3, 0]],
+    ['🔥 O gás acabou em casa.', ['Comprar botijão', 110, 0, 0, 0], ['Comer fora a semana toda', 70, -10, 0, 0]],
+    ['📱 A tela do celular trincou.', ['Consertar', 120, 0, 0, 0], ['Ficar sem e perder avisos', 0, 0, -8, 0]],
+    ['🚰 Um cano estourou em casa.', ['Chamar encanador', 90, 0, 0, 0], ['Consertar de madrugada', 15, -28, 0, 0]],
+    ['🙏 Um parente pede dinheiro emprestado.', ['Emprestar', 60, 5, 0, 0], ['Dizer que está apertado', 0, -8, 0, 0]],
+    ['😤 O chefe deu bronca em público.', ['Engolir em seco', 0, -10, 2, 0], ['Responder na mesma altura', 0, 5, -15, 0]]
+  ];
+  function backup() {
+    const ler = k => localStorage.getItem(k);
+    let codigo = '';
+    try { codigo = btoa(unescape(encodeURIComponent(JSON.stringify([ler('clt_pro_v1'), ler('clt_pro_meta')])))); } catch (e) {}
+    openModal('💾 Backup', 'Copie o código e guarde. Para recuperar, apague o campo, cole o código e toque em Restaurar.<br><textarea id="bk" rows="4" style="width:100%;user-select:text;-webkit-user-select:text"></textarea><br><span id="bkm"></span>', [
+      ['📋 Copiar código', () => { const t = $('bk'); t.select(); $('bkm').textContent = document.execCommand('copy') ? 'Copiado!' : 'Segure no texto para copiar.'; }, 'ok'],
+      ['♻️ Restaurar', () => {
+        try {
+          const [a, b] = JSON.parse(decodeURIComponent(escape(atob($('bk').value.trim()))));
+          JSON.parse(a); JSON.parse(b);
+          if (a) localStorage.setItem('clt_pro_v1', a);
+          if (b) localStorage.setItem('clt_pro_meta', b);
+          location.reload();
+        } catch (e) { $('bkm').textContent = 'Código inválido.'; }
+      }, 'bad'],
+      ['Fechar', closeModal, 'ghost']
+    ]);
+    $('bk').value = codigo;
+  }
+
+  function perrengue() {
+    S.visto = S.mes + '-' + S.dia;
+    const [txt, ...ops] = rnd(PER);
+    bip(120, 0.35, 'sawtooth', 0.12);
+    tela(`<div class="hero danger"><span class="em">🚨</span><h2>Perrengue!</h2><p>${txt}</p></div>`,
+      ops.map(([n, c, e, rp, dc]) => {
+        const tags = [
+          c ? `-R$ ${c}` : '', e ? `⚡${e > 0 ? '+' : ''}${e}` : '',
+          rp ? `⭐${rp > 0 ? '+' : ''}${rp}` : '', dc ? `desc. R$ ${dc}` : ''
+        ].filter(Boolean).join(' · ');
+        return [`${n}${tags ? `<br><small style="opacity:.85">${tags}</small>` : ''}`, () => {
+          S.cash -= c;
+          S.en = clamp(S.en + e, 0, 100);
+          S.rep = clamp(S.rep + rp, 0, 100);
+          if (dc) S.desc = (S.desc || 0) + dc;
+          castigo(rp, semana);
+        }];
+      })
+    );
+  }
+
+  function justa() {
+    S.fgts = 0; S.adv = 0; S.desc = 0;
+    vagas('❌ Demitido por justa causa (3 advertências). Sem saque do FGTS.');
+  }
+  function castigo(r, next) {
+    if (r <= -10) S.adv = (S.adv || 0) + 1;
+    const go = () => (S.adv >= 3 ? justa() : next());
+    if (r >= 0) return go();
+    tela(`<div class="hero danger"><span class="em">${r <= -10 ? '📄' : '😠'}</span><h2>${r <= -10 ? 'Advertência!' : 'Pegou mal'}</h2><p>Reputação ${r} · Advertências ${S.adv || 0}/3</p></div>`,
+      [['Continuar', go, 'gold']]
+    );
+  }
+
+  // Agenda da semana por profissão
+  const AGENDA = {
+    rep: [['separar', () => separar('rep')], ['rep', () => repGame()], ['trajeto', () => trajeto('rep')], ['cam', () => camGame()], ['energia', () => energiaGame()]],
+    ate: [['pistas', () => pistas('ate')], ['ate', () => ateGame()], ['trajeto', () => trajeto('ate')], ['troco', () => trocoGame()], ['energia', () => energiaGame()]],
+    zel: [['separar', () => separar('zel')], ['zel', () => zelGame()], ['senha', () => senha('zel')], ['cano', () => canoGame()], ['energia', () => energiaGame()]],
+    mot: [['trajeto', () => trajeto('mot')], ['moto', () => motoGame()], ['carga', () => carga('mot')], ['memo', () => memo('mot')], ['conta', () => contaGame('mot')]],
+    coz: [['pistas', () => pistas('coz')], ['chapa', () => chapaGame()], ['senha', () => senha('coz')], ['seq', () => seq('coz')], ['carga', () => carga('coz')]],
+    obr: [['carga', () => carga('obr')], ['obra', () => obraGame()], ['separar', () => separar('obr')], ['rota', () => rota('obr')], ['energia', () => energiaGame()]]
+  };
+
+  function semana() {
+    save();
+    if (S.rep <= 0) {
+      const sal = J[S.job].s + (S.promo ? 250 : 0), casa = S.mes - (S.desde || 1), mesAno = (S.mes - 1) % 12 + 1;
+      const d13 = sal * Math.min(mesAno - 1, casa) / 12 * (mesAno === 12 ? 0.5 : 1);
+      const total = S.fgts * 1.4 + d13 + sal * (casa % 12) / 12 * 4 / 3;
+      S.cash += total; S.fgts = 0;
+      return vagas(`Você foi demitido sem justa causa. Rescisão: ${money(total)} (FGTS + 40%, 13º e férias proporcionais).`);
+    }
+    if (S.dia > DIAS) return holerite();
+    if (S.visto !== S.mes + '-' + S.dia && Math.random() < 0.55) return perrengue();
+    const [gid, gfn] = AGENDA[S.job][S.dia - 1];
+    const [titulo] = GUIA[gid];
+    const diaNome = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'][S.dia - 1];
+    tela(`
+      <div class="hero">
+        <span class="em">${titulo.split(' ')[0]}</span>
+        <h2>${diaNome}-feira</h2>
+        <p>${titulo.slice(titulo.indexOf(' ') + 1)}</p>
+      </div>
+      <div class="badges" style="justify-content:center;margin-bottom:8px">
+        <span class="chip ok">⭐ +6 se acertar 70%</span>
+        <span class="chip">⚡ -15 energia</span>
+      </div>`,
+      [['⏰ Bater o ponto', () => explica(gid, gfn), 'gold']]
+    );
+  }
+
+  function fim(acertos, total) {
+    limparLoop();
+    hoje();
+    const pct = total > 0 ? acertos / total : 0;
+    const erros = falhas;
+    const bom = pct >= 0.65 && erros < 3;
+    falhas = 0;
+    if (bom) { M.f = (M.f || 0) + 1; M.xp = (M.xp || 0) + 50; if (M.f >= 5) ganhaConquista('p5'); }
+    checkMetas();
+    saveM();
+
+    if (arc) {
+      if (bom) {
+        fase++;
+        if (fase >= 4) ganhaConquista('f5');
+        festa(); toca([523, 659, 784, 1047]);
+        const [gid, , gfn] = JOGOS[arc.i];
+        tela(`<div class="hero success"><span class="em">🎉</span><h2>Fase ${fase} Vencida!</h2><p>${pontos} pontos · ${acertos}/${total} acertos</p></div>`, [
+          [`▶️ Fase ${fase + 1} (mais rápido)`, () => explica(gid, gfn), 'gold'],
+          ['Parar e salvar recorde', encerraArcade, 'ghost']
+        ]);
+      } else encerraArcade();
+      return;
+    }
+
+    const bonusCombo = Math.min(120, maxc * 4);
+    S.extra = (S.extra || 0) + bonusCombo;
+    if (erros >= 3) S.adv = (S.adv || 0) + 1;
+    S.pts = (S.pts || 0) + pct;
+    S.rep = clamp(S.rep + (bom ? 6 : -12), 0, 100);
+    S.en = clamp(S.en - 15, 0, 100);
+    combo = 0; maxc = 0;
+    const [txt, ...ops] = rnd(J[S.job].ev);
+    toca(bom ? [523, 659, 784, 1047] : [330, 262, 196]);
+    tela(`
+      <div class="hero ${bom ? 'success' : 'danger'}">
+        <span class="em">${bom ? '🌟' : '😓'}</span>
+        <h2>${bom ? 'Missão Cumprida!' : 'Dia Difícil'}</h2>
+        <p>${acertos}/${total} acertos · ${erros} erros${bonusCombo ? ` · +R$ ${bonusCombo} combo` : ''}</p>
+      </div>
+      <h2>⚠️ E agora?</h2><p>${txt}</p>`,
+      ops.map(([t, r, e, d]) => [`${t}<br><small style="opacity:.85">${r ? `⭐${r>0?'+':''}${r} ` : ''}${e ? `⚡${e>0?'+':''}${e} ` : ''}${d ? `R$ ${d>0?'+':''}${d}` : ''}</small>`, () => {
+        S.rep = clamp(S.rep + r, 0, 100);
+        S.en = clamp(S.en + e, 0, 100);
+        if (d > 0) S.extra += d; else S.cash += d;
+        castigo(r, folga);
+      }])
+    );
+  }
+
+  function folga() {
+    const vai = (e, c, r) => () => {
+      S.en = clamp(S.en + e + (S.itens && S.itens.cama ? 15 : 0), 0, 100);
+      S.cash -= c;
+      S.rep = clamp(S.rep + r + (c === 0 && S.itens && S.itens.fone ? 3 : 0), 0, 100);
+      S.dia++;
+      semana();
+    };
+    const ops = [['😴 Descansar em casa (+35 energia)', vai(35, 0, 0), 'ok']];
+    if (S.cash >= 40) ops.push(['📚 Fazer curso · R$ 40 (+8 rep)', vai(10, 40, 8), '']);
+    if (S.cash >= 60) ops.push(['🎉 Sair com amigos · R$ 60 (+55 energia)', vai(55, 60, 0), '']);
+    ops.push(['🛒 Loja do bairro', loja, 'gold'], ['🐷 Poupança e sonhos', sonhos, '']);
+    tela(`<h2>🌤️ Hora da Folga</h2><p>Escolha como recarregar suas energias antes do próximo dia:</p>`, ops);
+  }
+
+  const SONHOS = {
+    moto: ['🏍️ Moto própria', 3000, 'Zera o gasto de ônibus'],
+    facul: ['🎓 Faculdade', 6000, '+R$ 300 de salário'],
+    casa: ['🏠 Entrada da casa', 15000, 'Aluguel vira parcela de R$ 500']
+  };
+  function sonhos() {
+    S.poup = S.poup || 0; S.sonhos = S.sonhos || {};
+    const mover = v => () => { if ((v > 0 && S.cash < v) || (v < 0 && S.poup < -v)) return hitFX(false); S.cash -= v; S.poup += v; save(); sonhos(); };
+    const ops = [['⬇️ Guardar R$ 100', mover(100), 'ok'], ['⬆️ Resgatar R$ 100', mover(-100), 'ghost']];
+    Object.entries(SONHOS).filter(([k]) => !S.sonhos[k]).forEach(([k, [n, v, d]]) => ops.push([`${n} · ${money(v)}<br><small>${d}</small>`, () => {
+      if (S.poup < v) return hitFX(false);
+      S.poup -= v; S.sonhos[k] = 1; save(); festa(); sonhos();
+    }]));
+    ops.push(['⬅️ Voltar', folga, 'ghost']);
+    tela(`<div class="hero"><span class="em">🐷</span><h2>${money(S.poup)}</h2><p>Na poupança, rende 0,6% ao mês · Carteira ${money(S.cash)}</p></div>`, ops);
+  }
+
+  function loja() {
+    S.itens = S.itens || {};
+    const ops = Object.entries(ITENS).filter(([k]) => !S.itens[k]).map(([k, [n, v, d]]) => [
+      `${n} · ${money(v)}<br><small style="opacity:.85">${d}</small>`,
+      () => { if (S.cash >= v) { S.cash -= v; S.itens[k] = 1; hitFX(true); save(); loja(); } else hitFX(false); }
+    ]);
+    ops.push(['⬅️ Voltar', folga, 'ghost']);
+    tela(`<div class="hero"><span class="em">🛒</span><h2>Loja do Bairro</h2><p>Saldo disponível: <b>${money(S.cash)}</b></p></div>`, ops);
+  }
+
+  function holerite() {
+    const sal = J[S.job].s + (S.promo ? 250 : 0) + (S.sonhos && S.sonhos.facul ? 300 : 0);
+    const bonus = S.pts / DIAS >= 0.8 ? 150 : 0;
+    const bruto = sal + bonus + (S.extra || 0);
+    const inss = Math.min(bruto, 1621) * 0.075 + Math.max(0, Math.min(bruto, 2902.84) - 1621) * 0.09;
+    const vt = S.vt ? sal * 0.06 : 0;
+    const desc = S.desc || 0;
+    const calcINSS = v => Math.min(v, 1621) * 0.075 + Math.max(0, Math.min(v, 2902.84) - 1621) * 0.09;
+    const mesAno = (S.mes - 1) % 12 + 1, casa = S.mes - (S.desde || 1) + 1;
+    const cheio13 = sal * Math.min(mesAno, casa) / 12;
+    const d13 = mesAno === 11 ? cheio13 / 2 : mesAno === 12 ? cheio13 / 2 - calcINSS(cheio13) : 0;
+    const ferias = casa % 12 === 0 ? sal / 3 : 0;
+    if (ferias) S.en = 100;
+    const liq = Math.max(0, bruto - inss - vt - desc) + d13 + ferias;
+    const fgts = bruto * 0.08;
+    S.cash += liq;
+    S.poup = (S.poup || 0) * 1.006;
+    S.fgts = (S.fgts || 0) + fgts;
+    let promoTxt = '';
+    if (!S.promo && S.rep >= 85) { S.promo = 1; promoTxt = '<p class="chip ok">🎉 Promoção! +R$ 250 no salário base</p>'; }
+
+    const contas = [
+      ['Aluguel', S.sonhos && S.sonhos.casa ? 500 : 700],
+      ['Mercado', S.itens && S.itens.marmita ? 370 : 450],
+      ['Luz', 120],
+      ['Internet', 100],
+      ['Água', 70]
+    ];
+    if (!S.vt && !(S.itens && S.itens.bike) && !(S.sonhos && S.sonhos.moto)) contas.push(['Ônibus', 220]);
+    if (S.div) contas.push(['Atrasadas + multa', S.div]);
+
+    tela(`
+      <div class="holerite">
+        <h3><span>Holerite</span><span>Mês ${S.mes}</span></h3>
+        <div class="hrow"><span>Salário base</span><span class="pos">${money(sal)}</span></div>
+        <div class="hrow"><span>Bônus & extras</span><span class="pos">+${money(bonus + (S.extra || 0))}</span></div>
+        <div class="hrow"><span>INSS (2026)</span><span class="neg">-${money(inss)}</span></div>
+        <div class="hrow"><span>Vale-transporte</span><span class="neg">-${money(vt)}</span></div>
+        <div class="hrow"><span>Avarias e atrasos</span><span class="neg">-${money(desc)}</span></div>
+        ${d13 ? `<div class="hrow"><span>13º salário (${mesAno === 11 ? '1ª' : '2ª'} parcela)</span><span class="pos">+${money(d13)}</span></div>` : ''}
+        ${ferias ? `<div class="hrow"><span>Férias: 1/3 extra e energia cheia</span><span class="pos">+${money(ferias)}</span></div>` : ''}
+        <div class="hrow"><span>IRRF</span><span>Isento</span></div>
+        <div class="hrow tot"><span>Líquido recebido</span><span>${money(liq)}</span></div>
+        <div style="font-size:12px;margin-top:6px;opacity:.75">FGTS depositado pela empresa: ${money(fgts)}</div>
+      </div>
+      ${promoTxt}
+      <h2>Contas do mês</h2>
+      ${contas.map(([n, v], i) => `<label class="bill"><span><input type="checkbox" id="k${i}" checked> ${n}</span><b>${money(v)}</b></label>`).join('')}
+      <p id="av" style="color:var(--bad);font-weight:700"></p>`,
+      [['💸 Pagar contas marcadas', () => {
+        let pago = 0, falta = 0, semAlug = false;
+        contas.forEach(([n, v], i) => {
+          const el = $('k' + i);
+          if (el && el.checked) pago += v;
+          else { falta += v; if (n === 'Aluguel') semAlug = true; }
+        });
+        if (pago > S.cash + 0.001) { $('av').textContent = 'Saldo insuficiente! Desmarque alguma conta.'; return hitFX(false); }
+        S.cash -= pago;
+        S.div = falta * 1.1;
+        S.atraso = semAlug ? (S.atraso || 0) + 1 : 0;
+        if (S.atraso >= 2) {
+          const m = S.mes; S = novoEstado(); save();
+          return tela(`<div class="hero danger"><span class="em">📦</span><h2>Despejado</h2><p>2 meses sem pagar aluguel. Você durou ${m} meses.</p></div>`,
+            [['Recomeçar', () => vagas(), 'gold']]);
+        }
+        S.mes++; S.dia = 1; S.pts = 0; S.extra = 0; S.desc = 0; S.visto = '';
+        semana();
+      }, 'ok']]
+    );
+  }
+
+  // Motor de Arena Canvas em Alta Resolução
+  function arena(cfg) {
+    limparLoop();
+    animMenu = false;
+    falhas = 0;
+    const W = 480, H = 600;
+    canvas.width = W; canvas.height = H;
+    tela(`<p style="text-align:center;margin:0">${cfg.dica}</p>`, [], true);
+    canvas.style.touchAction = 'none';
+    let t = cfg.seg * 25, f = 0, shake = 0, parts = [];
+    const G = {
+      ok: 0, f: 0,
+      boom(x, y, color = '#ffd24c', n = 12) {
+        for (let i = 0; i < n; i++) parts.push({ x, y, vx: Math.random() * 10 - 5, vy: Math.random() * 10 - 6, l: 20, c: color });
+      },
+      bom(x, y, n = 1) {
+        G.ok += n;
+        G.boom(x, y, '#ffd24c', 12);
+        ponto(x / W, y / H);
+      },
+      mau(msg, v, x = W / 2, y = H / 2) {
+        shake = 12;
+        G.boom(x, y, '#ff5470', 20);
+        pune(msg, v);
+      }
+    };
+    const getPos = e => {
+      const r = canvas.getBoundingClientRect();
+      return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
+    };
+    canvas.onpointerdown = e => { if (!pausado && cfg.toque) cfg.toque(...getPos(e), G); };
+    canvas.onpointermove = e => { if (!pausado && cfg.move) cfg.move(...getPos(e), G); };
+    const end = () => fim(Math.min(G.ok, cfg.meta), cfg.meta);
+    timer = setInterval(() => {
+      if (pausado) return;
+      G.f = ++f;
+      ctx.save();
+      if (shake > 0) { shake--; ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2); }
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, cfg.cor[0]);
+      grad.addColorStop(1, cfg.cor[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(-16, -16, W + 32, H + 32);
+
+      cfg.passo(G, W, H);
+
+      parts = parts.filter(p => --p.l > 0);
+      parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.35;
+        ctx.fillStyle = p.c;
+        ctx.globalAlpha = p.l / 20;
+        ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+      });
+      ctx.globalAlpha = 1;
+
+      // Top HUD inside canvas
+      ctx.fillStyle = 'rgba(9,13,22,0.72)';
+      ctx.fillRect(0, 0, W, 56);
+      ctx.font = '800 22px "Space Grotesk", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff';
+      ctx.fillText('❤️'.repeat(Math.max(0, 3 - falhas)), 16, 28);
+      ctx.textAlign = 'center';
+      ctx.fillText(`${G.ok} / ${cfg.meta}`, W / 2, 28);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = t < 200 ? '#ff5470' : '#2ee59d';
+      ctx.fillText(`${Math.ceil(t / 25)}s`, W - 16, 28);
+      ctx.fillStyle = t < 200 ? '#ff5470' : '#2ee59d';
+      ctx.fillRect(0, 52, W * clamp(t / (cfg.seg * 25), 0, 1), 4);
+      ctx.restore();
+
+      t--;
+      if (t <= 0 || falhas >= 3 || G.ok >= cfg.meta) end();
+    }, 40 / ritmo());
+  }
+
+  const drawEmoji = (e, x, y, size = 48) => {
+    ctx.font = `${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(e, x, y);
+  };
+  const drawCard = (x, y, w, h, bg, text = '', sub = '', r = 16) => {
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fill();
+    ctx.stroke();
+    if (text) drawEmoji(text, x + w / 2, y + h / 2 + (sub ? -10 : 2), Math.min(w, h) * 0.48);
+    if (sub) {
+      ctx.font = '800 18px "Space Grotesk", sans-serif';
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.fillText(sub, x + w / 2, y + h - 18);
+    }
+  };
+
+  // --- 1. PRATELEIRAS (RECRIADO) ---
+  function repGame() {
+    limparLoop(); falhas = 0;
+    document.querySelector('main').classList.add('compacto', 'mini');
+    const SETORES = [
+      ['Alimentos', '🌾', ['🍚 Arroz', '🫘 Feijão', '🍝 Macarrão', '🥫 Molho']],
+      ['Bebidas', '🥤', ['🧃 Suco', '🥤 Refri', '💧 Água', '🍾 Chá']],
+      ['Limpeza', '🧽', ['🧼 Sabão', '🧴 Detergente', '🧽 Esponja']],
+      ['Frios', '🧀', ['🧀 Queijo', '🥛 Leite', '🍖 Presunto']]
+    ];
+    const mkItem = () => {
+      const s = az(4);
+      const nome = rnd(SETORES[s][2]);
+      const vencido = az(5) === 0;
+      const prio = !vencido && az(6) === 0;
+      return { em: nome.split(' ')[0], nm: nome.slice(nome.indexOf(' ') + 1), setor: vencido ? 4 : s, vencido, prio };
+    };
+    const meta = 12;
+    let ok = 0, sLeft = prazo(28), cur = mkItem(), next = mkItem();
+
+    const render = () => {
+      const cardCls = cur.vencido ? 'exp' : cur.prio ? 'prio' : '';
+      const badge = cur.vencido ? '<span class="chip bad">⚠️ VENCIDO!</span>' : cur.prio ? '<span class="chip gold">⭐ PRIORIDADE (+2)</span>' : '<span class="chip">Normal</span>';
+      box.innerHTML = `
+        <div class="rep-wrap">
+          <div class="rep-top">
+            <span>⏱ <b id="rt">${sLeft}s</b></span>
+            <span>✅ ${ok}/${meta}</span>
+            <span>❤️ ${'●'.repeat(Math.max(0, 3 - falhas))}${'○'.repeat(Math.min(3, falhas))}</span>
+          </div>
+          <div class="rep-card ${cardCls}">
+            <div class="rep-next">PRÓX.<span>${next.em}</span></div>
+            <span class="em">${cur.em}</span>
+            <div class="nm">${cur.nm}</div>
+            <div style="margin-top:6px">${badge}</div>
+          </div>
+          <div class="rep-btns" id="rb"></div>
+        </div>`;
+      const rb = $('rb');
+      [...SETORES.map(([n, e], i) => [i, `${e} ${n}`, '']), [4, '🗑️ Descarte (Vencido)', 'desc-btn']].forEach(([i, label, cls]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + cls;
+        b.textContent = `[${i + 1}] ${label}`;
+        b.onclick = () => pick(i);
+        rb.appendChild(b);
+      });
+    };
+    const pick = i => {
+      if (pausado) return;
+      if (i === cur.setor) {
+        ok += cur.prio ? 2 : 1;
+        hitFX(true);
+        ponto(0.5, 0.5);
+      } else {
+        hitFX(false);
+        pune(`Era ${cur.setor === 4 ? 'Descarte' : SETORES[cur.setor][0]}!`, 12);
+      }
+      if (ok >= meta || falhas >= 3) return fim(Math.min(ok, meta), meta);
+      cur = next;
+      next = mkItem();
+      render();
+    };
+    keyHandler = e => {
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 5) pick(n - 1);
+    };
+    animMenu = true;
+    drawScene();
+    render();
+    timer = setInterval(() => {
+      if (pausado) return;
+      sLeft--;
+      const el = $('rt'); if (el) el.textContent = sLeft + 's';
+      if (sLeft <= 0) fim(Math.min(ok, meta), meta);
+    }, 1000);
+  }
+
+  // --- 2. CAMINHÃO ---
+  function camGame() {
+    let px = 240, L = [], ima = 0;
+    arena({
+      dica: 'Arraste o carrinho para pegar a carga. Desvie de 🧨!',
+      seg: 30, meta: 18, cor: ['#0f2027', '#2c5364'],
+      move: x => { px = clamp(x, 42, 438); },
+      toque: x => { px = clamp(x, 42, 438); },
+      passo(G, W, H) {
+        if (G.f % Math.max(10, 20 - (G.ok / 3 | 0)) === 0) {
+          const n = az(12);
+          L.push({ e: n < 3 ? '🧨' : n === 3 ? '🧲' : rnd(['📦', '🥚', '🍉', '🍍']), x: 40 + az(W - 80), y: 70 });
+        }
+        if (ima > 0) ima--;
+        drawEmoji('🚚', 70, 95, 62);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(0, H - 56, W, 56);
+        L = L.filter(p => {
+          p.y += 5.2 + G.ok * 0.16;
+          if (ima > 0 && p.e !== '🧨') p.x += (px - p.x) * 0.12;
+          drawEmoji(p.e, p.x, p.y, 46);
+          if (p.y > H - 96 && p.y < H - 40 && Math.abs(p.x - px) < 52) {
+            if (p.e === '🧨') G.mau('Explodiu a carga!', 30, px, H - 70);
+            else if (p.e === '🧲') { ima = 140; toca([523, 784]); }
+            else G.bom(px, H - 76);
+            return false;
+          }
+          return p.y < H + 30;
+        });
+        if (ima > 0) drawEmoji('🧲', px, H - 115, 28);
+        drawEmoji('🛒', px, H - 52, 68);
+      }
+    });
+  }
+
+  // --- 3. ATENDIMENTO ---
+  function ateGame() {
+    const M_ = ['☕', '🥐', '🍗', '🧃'];
+    let C = [null, null, null], O = [0, 1, 2, 3];
+    arena({
+      dica: 'Toque no item pedido antes da barra acabar. 👑 vale 2!',
+      seg: 35, meta: 18, cor: ['#3d1c3a', '#7f3b4a'],
+      passo(G, W, H) {
+        C.forEach((q, i) => {
+          const cx = 85 + i * 155;
+          if (!q) {
+            if (G.f % 18 === i * 5) C[i] = { w: az(4), p: 1, v: az(7) === 0, e: rnd(['👩', '👨', '👵', '🧔']) };
+            return;
+          }
+          q.p -= 0.0045 + G.ok * 0.00018;
+          drawCard(cx - 50, 95, 100, 88, '#f8fafc', M_[q.w]);
+          if (q.v) drawEmoji('👑', cx, 210, 34);
+          drawEmoji(q.p < 0.35 ? '😡' : q.e, cx, 275, 76);
+          ctx.fillStyle = 'rgba(0,0,0,0.4)';
+          ctx.fillRect(cx - 52, 332, 104, 14);
+          ctx.fillStyle = q.p < 0.35 ? '#ff5470' : '#2ee59d';
+          ctx.fillRect(cx - 52, 332, 104 * clamp(q.p, 0, 1), 14);
+          if (q.p <= 0) { C[i] = null; G.mau('Cliente desistiu!', 15, cx, 260); }
+        });
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(0, 380, W, 42);
+        O.forEach((m, i) => drawCard(12 + i * 116, 444, 108, 128, '#fef3c7', M_[m]));
+      },
+      toque(x, y, G) {
+        if (y < 430) return;
+        const idx = clamp(x / 120 | 0, 0, 3);
+        const w = O[idx];
+        const prev = O.join();
+        do O = mix(O); while (O.join() === prev);
+        let j = -1;
+        C.forEach((q, i) => { if (q && q.w === w && (j < 0 || q.p < C[j].p)) j = i; });
+        if (j < 0) return G.mau('Ninguém pediu isso!', 10, x, y);
+        G.bom(85 + j * 155, 250, C[j].v ? 2 : 1);
+        C[j] = null;
+      }
+    });
+  }
+
+  // --- 4. TROCO ---
+  function trocoGame() {
+    const V = [1, 2, 5, 10];
+    let q, s, p;
+    const novo = () => { q = 3 + az(28); s = 0; p = 1; };
+    novo();
+    arena({
+      dica: 'Some as notas até fechar o troco exato!',
+      seg: 40, meta: 8, cor: ['#0b3d2e', '#1e7e5a'],
+      passo(G, W) {
+        p -= 0.0024 + G.ok * 0.0002;
+        drawCard(30, 86, 420, 120, '#f8fafc', '', `TROCO EXATO: R$ ${q}`, 20);
+        ctx.font = '900 44px Outfit, sans-serif';
+        ctx.fillStyle = '#0f766e';
+        ctx.textAlign = 'center';
+        ctx.fillText(`R$ ${q}`, W / 2, 138);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.fillRect(46, 218, 388, 16);
+        ctx.fillStyle = p < 0.35 ? '#ff5470' : '#2ee59d';
+        ctx.fillRect(46, 218, 388 * clamp(p, 0, 1), 16);
+        drawCard(80, 252, 320, 86, '#0f172a', '', '', 18);
+        ctx.font = '900 40px "Space Grotesk", sans-serif';
+        ctx.fillStyle = '#2ee59d';
+        ctx.fillText(`R$ ${s}`, W / 2, 298);
+        const colors = ['#fde68a', '#bae6fd', '#ddd6fe', '#fecaca'];
+        V.forEach((v, i) => {
+          const bx = 24 + (i % 2) * 224, by = 370 + (i / 2 | 0) * 106;
+          drawCard(bx, by, 208, 90, colors[i], '', `R$ ${v}`, 18);
+        });
+        if (p <= 0) { G.mau('A fila desistiu!', 15); novo(); }
+      },
+      toque(x, y, G) {
+        if (y < 365) return;
+        const v = V[(y < 476 ? 0 : 2) + (x < 240 ? 0 : 1)];
+        s += v;
+        bip(420 + s * 18, 0.08);
+        if (s === q) { G.bom(240, 280); novo(); }
+        else if (s > q) { G.mau('Troco a mais!', s - q + 5); s = 0; }
+      }
+    });
+  }
+
+  // --- 5. DEDETIZAÇÃO ---
+  function zelGame() {
+    let B = [];
+    const V = [[90, 180], [380, 320], [160, 480]].map(([x, y]) => ({ x, y, q: 0 }));
+    arena({
+      dica: 'Esmague as pragas! Rato pede 3 toques. Poupe os vasos!',
+      seg: 30, meta: 18, cor: ['#1e293b', '#475569'],
+      passo(G, W, H) {
+        if (G.f % 14 === 1 && B.length < 7) {
+          const r = az(7) === 0;
+          B.push({ x: 40 + az(W - 80), y: 100 + az(H - 160), vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.5) * 9, h: r ? 3 : 1, r });
+        }
+        V.forEach(v => drawEmoji(v.q ? '💥' : '🏺', v.x, v.y, 54));
+        const sp = 1 + G.ok * 0.03;
+        B.forEach(p => {
+          p.x += p.vx * sp; p.y += p.vy * sp;
+          if (p.x < 30 || p.x > W - 30) p.vx *= -1;
+          if (p.y < 85 || p.y > H - 30) p.vy *= -1;
+          drawEmoji(p.r ? '🐀' : '🪳', p.x, p.y, p.r ? 62 : 46);
+        });
+      },
+      toque(x, y, G) {
+        const i = B.findIndex(p => Math.hypot(p.x - x, p.y - y) < 42);
+        if (i >= 0) {
+          const p = B[i];
+          G.boom(x, y, '#ff9f43', 8);
+          if (--p.h <= 0) { B.splice(i, 1); G.bom(x, y, p.r ? 3 : 1); }
+          return;
+        }
+        const v = V.find(v => !v.q && Math.hypot(v.x - x, v.y - y) < 38);
+        if (v) { v.q = 1; G.mau('Quebrou o vaso!', 45, x, y); }
+      }
+    });
+  }
+
+  // --- 6. VAZAMENTOS ---
+  function canoGame() {
+    const J9 = [...Array(9)].map((_, i) => ({ x: 90 + (i % 3) * 150, y: 130 + (i / 3 | 0) * 130, h: 0 }));
+    let w = 0;
+    arena({
+      dica: 'Tape os vazamentos antes de alagar!',
+      seg: 30, meta: 18, cor: ['#1e293b', '#334155'],
+      passo(G, W, H) {
+        if (G.f % Math.max(11, 22 - (G.ok / 2 | 0)) === 1) {
+          const free = J9.filter(p => !p.h);
+          if (free.length) rnd(free).h = az(4) ? 1 : 3;
+        }
+        [130, 260, 390].forEach(y => {
+          ctx.fillStyle = '#c8743f';
+          ctx.fillRect(0, y - 14, W, 28);
+        });
+        J9.forEach(p => {
+          drawCard(p.x - 32, p.y - 32, 64, 64, p.h > 1 ? '#ef4444' : p.h ? '#f59e0b' : '#94a3b8', p.h ? '💦' : '🔩', '', 14);
+          if (p.h) w += 0.14 * p.h;
+        });
+        ctx.fillStyle = 'rgba(14,165,233,0.68)';
+        ctx.fillRect(0, H - w, W, w);
+        if (w > 220) { w = 50; G.mau('O porão alagou!', 40); }
+      },
+      toque(x, y, G) {
+        const p = J9.find(p => p.h && Math.hypot(p.x - x, p.y - y) < 55);
+        if (p) {
+          if (--p.h === 0) { w = Math.max(0, w - 18); G.bom(p.x, p.y); }
+          else bip(340, 0.08);
+        }
+      }
+    });
+  }
+
+  // --- 7. MOTO ---
+  function motoGame() {
+    let lane = 1, px = 240, L = [], turbo = 0;
+    const X = [105, 240, 375];
+    arena({
+      dica: 'Toque na esquerda/direita para desviar. ⚡ liga turbo!',
+      seg: 35, meta: 18, cor: ['#111827', '#374151'],
+      toque(x) { lane = clamp(lane + (x < px ? -1 : 1), 0, 2); bip(300, 0.07); },
+      passo(G, W, H) {
+        const v = (7 + G.ok * 0.25) * (turbo > 0 ? 1.6 : 1);
+        if (turbo > 0) turbo--;
+        for (let y = (G.f * v) % 90 - 90; y < H; y += 90) {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(170, y, 8, 44);
+          ctx.fillRect(302, y, 8, 44);
+        }
+        if (G.f % Math.max(11, 20 - (G.ok / 4 | 0)) === 0) {
+          L.push({ e: rnd(['📦', '📦', '📦', '🚗', '🚌', '🚧', az(3) ? '📦' : '⚡']), x: rnd(X), y: 40 });
+        }
+        px += (X[lane] - px) * 0.35;
+        L = L.filter(p => {
+          p.y += v;
+          drawEmoji(p.e, p.x, p.y, p.e === '🚌' ? 74 : 58);
+          if (p.y > 460 && p.y < 545 && Math.abs(p.x - px) < 42) {
+            if (p.e === '📦') G.bom(px, 490);
+            else if (p.e === '⚡') { turbo = 100; toca([440, 660, 880]); }
+            else if (turbo > 0) G.boom(px, 490, '#ffd24c');
+            else G.mau('Bateu no trânsito!', 50, px, 490);
+            return false;
+          }
+          return p.y < H + 40;
+        });
+        if (turbo > 0) drawEmoji('🔥', px, 560, 44);
+        drawEmoji('🛵', px, 510, 72);
+      }
+    });
+  }
+
+  // --- 8. CHAPA ---
+  function chapaGame() {
+    const P = [...Array(6)].map((_, i) => ({ x: 130 + (i % 2) * 220, y: 170 + (i / 2 | 0) * 145, c: -i * 22, l: 0, fogo: 0 }));
+    arena({
+      dica: 'Verde: vire. Verde de novo: sirva. 🔥: toque 3x!',
+      seg: 40, meta: 12, cor: ['#3b1f16', '#7a4a2b'],
+      passo(G) {
+        P.forEach(p => {
+          drawCard(p.x - 95, p.y - 62, 190, 124, '#1f2937', '', '', 18);
+          if (p.fogo) { drawEmoji('🔥', p.x, p.y, 70); return; }
+          p.c += 0.72 + G.ok * 0.025;
+          if (p.c < 0) return;
+          if (p.c > 140) { p.fogo = 3; G.mau('Fogo na chapa!', 20, p.x, p.y); return; }
+          drawEmoji(p.c > 110 ? '🍘' : p.l ? '🍔' : '🥩', p.x, p.y - 8, 66);
+          const ok = p.c >= 60 && p.c <= 110;
+          ctx.fillStyle = '#000';
+          ctx.fillRect(p.x - 74, p.y + 38, 148, 12);
+          ctx.fillStyle = ok ? '#2ee59d' : p.c < 60 ? '#ffd24c' : '#ff5470';
+          ctx.fillRect(p.x - 74, p.y + 38, 148 * Math.min(1, p.c / 140), 12);
+        });
+      },
+      toque(x, y, G) {
+        const p = P.find(p => Math.abs(p.x - x) < 95 && Math.abs(p.y - y) < 62);
+        if (!p) return;
+        if (p.fogo) { if (--p.fogo <= 0) { p.c = -20; p.l = 0; } bip(220, 0.08); return; }
+        if (p.c < 60 || p.c > 110) return bip(150, 0.08);
+        if (p.l) { G.bom(p.x, p.y); p.l = 0; p.c = -20; }
+        else { p.l = 1; p.c = 10; bip(520, 0.12); }
+      }
+    });
+  }
+
+  // --- 9. OBRA ---
+  function obraGame() {
+    let w = 180, px = 0, d = 6, perf = 0;
+    const T = [[150, 180]];
+    arena({
+      dica: 'Toque para soltar o bloco em cima da pilha!',
+      seg: 40, meta: 12, cor: ['#ff7b54', '#ffd56b'],
+      passo(G, W, H) {
+        px += d;
+        if (px < 0) { px = 0; d = Math.abs(d); }
+        if (px + w > W) { px = W - w; d = -Math.abs(d); }
+        T.slice(-10).forEach(([a, l], i) => {
+          drawCard(a, H - 56 - i * 38, l, 34, '#c8643f', '', '', 6);
+        });
+        drawCard(px, 110, w, 34, '#e0784a', '', '', 6);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(px + w / 2 - 2, 56, 4, 54);
+      },
+      toque(_, __, G) {
+        const [a, l] = T[T.length - 1];
+        const e = Math.max(a, px);
+        const g = Math.min(a + l, px + w) - e;
+        if (g <= 10) G.mau('O bloco caiu!', 30, px + w / 2, 140);
+        else if (g > w - 10) {
+          T.push([a, w = Math.min(l, w)]);
+          G.bom(a + w / 2, 180);
+          if (++perf >= 2) { perf = 0; w = Math.min(190, w + 28); T[T.length - 1] = [a - 14, w]; }
+        } else { perf = 0; w = g; T.push([e, g]); G.bom(e + g / 2, 180); }
+        d = Math.sign(d) * (6 + G.ok * 0.45);
+      }
+    });
+  }
+
+  // --- MEMÓRIA, SEQUÊNCIA, CAÇA, BARRA, CONTA, ROTA ---
+  function memo(j) {
+    const I = TEMAS[j];
+    let C, sel = [], espera = 0, erros = 0, ver = 55;
+    const nova = () => { C = mix([...I, ...I]).map(e => ({ e, v: 0 })); sel = []; ver = 55; };
+    nova();
+    arena({
+      dica: 'Ache todos os pares iguais!', seg: 60, meta: 8, cor: ['#3a0ca3', '#7209b7'],
+      passo() {
+        if (ver > 0) ver--;
+        if (espera > 0 && --espera === 0) { sel.forEach(c => c.v = 0); sel = []; }
+        C.forEach((c, i) => {
+          const show = c.v || ver > 0;
+          drawCard(14 + (i % 4) * 116, 78 + (i / 4 | 0) * 124, 104, 110, c.v === 2 ? '#2ee59d' : show ? '#fff' : '#ffd24c', show ? c.e : '❓', '', 16);
+        });
+        if (C.every(c => c.v === 2)) nova();
+      },
+      toque(x, y, G) {
+        if (ver > 0 || espera > 0 || y < 78) return;
+        const c = C[((y - 78) / 124 | 0) * 4 + clamp((x - 14) / 116 | 0, 0, 3)];
+        if (!c || c.v) return;
+        c.v = 1; sel.push(c); bip(520, 0.07);
+        if (sel.length < 2) return;
+        if (sel[0].e === sel[1].e) { sel.forEach(p => p.v = 2); sel = []; G.bom(x, y); }
+        else { espera = 14; if (++erros % 3 === 0) G.mau('Muita distração!', 15, x, y); }
+      }
+    });
+  }
+  function seq(j) {
+    const I = TEMAS[j].slice(0, 6);
+    let s = [az(6), az(6)], i = 0, t = 0;
+    const nova = () => { s.push(az(6)); i = 0; t = -16; };
+    nova();
+    arena({
+      dica: 'Repita a sequência na ordem exata!', seg: 55, meta: 4, cor: ['#132a13', '#31572c'],
+      passo() {
+        t++;
+        const k = t / 15 | 0, vendo = k < s.length;
+        const luz = vendo && t >= 0 && t % 15 < 10 ? s[k] : -1;
+        ctx.font = '900 24px Outfit, sans-serif';
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(vendo ? 'OBSERVE...' : `SUA VEZ (${i}/${s.length})`, 240, 96);
+        I.forEach((e, n) => drawCard(18 + (n % 2) * 228, 126 + (n / 2 | 0) * 150, 214, 134, luz === n ? '#ffd24c' : '#e2e8f0', e, '', 18));
+      },
+      toque(x, y, G) {
+        if (t / 15 < s.length || y < 126) return;
+        const n = ((y - 126) / 150 | 0) * 2 + (x < 240 ? 0 : 1);
+        bip(330 + n * 85, 0.12);
+        if (n !== s[i]) { G.mau('Ordem errada!', 20, x, y); i = 0; t = -16; return; }
+        if (++i === s.length) { G.bom(240, 300); nova(); }
+      }
+    });
+  }
+  function acha(j) {
+    let L, alvo, p;
+    const nova = () => {
+      const I = mix(TEMAS[j]); alvo = I[0]; p = 1;
+      L = [...Array(22)].map((_, i) => ({ e: i ? I[1 + az(7)] : alvo, x: 40 + az(400), y: 180 + az(370), vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4 }));
+    };
+    nova();
+    arena({
+      dica: 'Encontre o item pedido no meio da bagunça!', seg: 40, meta: 8, cor: ['#4c0519', '#9f1239'],
+      passo(G, W, H) {
+        p -= 0.005;
+        drawCard(180, 68, 120, 74, '#fff', alvo, '', 16);
+        ctx.fillStyle = '#2ee59d'; ctx.fillRect(30, 98, 130 * clamp(p, 0, 1), 14);
+        L.forEach(o => {
+          o.x += o.vx; o.y += o.vy;
+          if (o.x < 28 || o.x > W - 28) o.vx *= -1;
+          if (o.y < 168 || o.y > H - 28) o.vy *= -1;
+          drawEmoji(o.e, o.x, o.y, 46);
+        });
+        if (p <= 0) { G.mau('Demorou demais!', 10); nova(); }
+      },
+      toque(x, y, G) {
+        const o = [...L].reverse().find(o => Math.hypot(o.x - x, o.y - y) < 32);
+        if (!o) return;
+        if (o.e === alvo) { G.bom(x, y); nova(); }
+        else G.mau('Item errado!', 15, x, y);
+      }
+    });
+  }
+  function barra(j) {
+    let a = 0, d = 9, z, l, e;
+    const nova = () => { l = Math.max(46, 108 - az(22)); z = 30 + az(360 - l); e = rnd(TEMAS[j]); };
+    nova();
+    arena({
+      dica: 'Toque quando o ponteiro estiver na faixa verde!', seg: 35, meta: 10, cor: ['#082f49', '#0369a1'],
+      passo(G) {
+        a += d * (1 + G.ok * 0.08);
+        if (a < 0) { a = 0; d = Math.abs(d); }
+        if (a > 420) { a = 420; d = -Math.abs(d); }
+        drawEmoji(e, 240, 220, 120);
+        drawCard(30, 380, 420, 68, '#ef4444', '', '', 16);
+        ctx.fillStyle = '#2ee59d';
+        ctx.fillRect(30 + z, 383, Math.max(26, l - G.ok * 3), 62);
+        drawCard(24 + a, 358, 16, 112, '#fff', '', '', 6);
+      },
+      toque(_, __, G) {
+        const w = Math.max(26, l - G.ok * 3);
+        if (a >= z - 8 && a <= z + w + 8) { G.bom(30 + a, 400); nova(); }
+        else G.mau('Errou o ponto!', 18, 30 + a, 400);
+      }
+    });
+  }
+  function contaGame(j) {
+    let q, o, c, p;
+    const nova = () => {
+      q = [0, 1, 2].map(() => ({ e: rnd(TEMAS[j]), v: 2 + az(9), n: 1 + az(3) }));
+      c = q.reduce((s, i) => s + i.v * i.n, 0);
+      o = mix([c, c + 1 + az(4), Math.max(1, c - 1 - az(4))]);
+      p = 1;
+    };
+    nova();
+    arena({
+      dica: 'Faça a conta e toque no total correto!', seg: 50, meta: 6, cor: ['#14532d', '#15803d'],
+      passo(G) {
+        p -= 0.003;
+        drawCard(30, 86, 420, 280, '#fefce8', '', '', 22);
+        q.forEach((i, k) => {
+          drawEmoji(i.e, 100, 148 + k * 82, 54);
+          ctx.font = '900 32px Outfit, sans-serif'; ctx.fillStyle = '#1e293b'; ctx.textAlign = 'left';
+          ctx.fillText(`${i.n} x R$ ${i.v}`, 165, 152 + k * 82);
+        });
+        ctx.fillStyle = '#ffd24c'; ctx.fillRect(40, 382, 400 * clamp(p, 0, 1), 16);
+        o.forEach((v, k) => drawCard(20 + k * 152, 434, 136, 110, '#bae6fd', '', `R$ ${v}`, 18));
+        if (p <= 0) { G.mau('Tempo esgotado!', 15); nova(); }
+      },
+      toque(x, y, G) {
+        if (y < 420) return;
+        const k = clamp((x - 10) / 155 | 0, 0, 2);
+        if (o[k] === c) G.bom(x, y); else G.mau('Conta errada!', 15, x, y);
+        nova();
+      }
+    });
+  }
+  function rota(j) {
+    let path, ver, i;
+    const nova = () => {
+      let c = 2, r = 5; path = [[c, r]];
+      while (r > 0) {
+        const m = az(3) - 1;
+        if (m && c + m >= 0 && c + m < 5 && !path.some(([a, b]) => a === c + m && b === r)) c += m;
+        else r--;
+        path.push([c, r]);
+      }
+      i = 1; ver = 36 + path.length * 4;
+    };
+    nova();
+    arena({
+      dica: 'Memorize o caminho amarelo e refaça passo a passo!', seg: 55, meta: 3, cor: ['#14213d', '#2b4570'],
+      passo() {
+        if (ver > 0) ver--;
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 6; r++) {
+          const n = path.findIndex(([a, b]) => a === c && b === r);
+          const lit = n >= 0 && (ver > 0 || n < i);
+          drawCard(18 + c * 90, 80 + r * 84, 82, 76, lit ? (ver > 0 ? '#ffd24c' : '#2ee59d') : '#cbd5e1', '', '', 12);
+        }
+        const [fc, fr] = path[path.length - 1];
+        drawEmoji('🏁', 59 + fc * 90, 118 + fr * 84, 42);
+        const [cc, cr] = path[i - 1];
+        drawEmoji(TEMAS[j][0], 59 + cc * 90, 118 + cr * 84, 42);
+      },
+      toque(x, y, G) {
+        if (ver > 0 || y < 80) return;
+        const c = (x - 18) / 90 | 0, r = (y - 80) / 84 | 0;
+        const [tx, ty] = path[i];
+        if (c === tx && r === ty) { bip(420 + i * 45, 0.08); if (++i === path.length) { G.bom(x, y); nova(); } }
+        else { const [px, py] = path[i - 1]; if (c !== px || r !== py) { G.mau('Caminho errado!', 20, x, y); i = 1; } }
+      }
+    });
+  }
+
+  // --- PUZZLES LÓGICOS ---
+  const perms = a => a.length < 2 ? [a] : a.flatMap((v, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [v, ...p]));
+  const pode = (T, a, b) => a !== b && T[a].length && T[b].length < 4 && (!T[b].length || T[b].at(-1) === T[a].at(-1));
+  const pronto = T => T.every(t => !t.length || (t.length === 4 && t.every(v => v === t[0])));
+  function separar(j) {
+    const I = TEMAS[j];
+    let T, sel, mov;
+    const nova = () => {
+      const m = mix([...Array(16)].map((_, i) => i % 4));
+      T = [...Array(4)].map((_, i) => m.slice(i * 4, i * 4 + 4)).concat([[], []]);
+      sel = -1; mov = 36;
+    };
+    nova();
+    arena({
+      dica: 'Deixe cada coluna com 1 tipo de item!', seg: 180, meta: 2, cor: ['#1e293b', '#334155'],
+      passo() {
+        ctx.font = '900 22px Outfit, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(`Movimentos restantes: ${mov}`, 240, 88);
+        T.forEach((t, i) => {
+          const x = 18 + (i % 4) * 114, y = 120 + (i / 4 | 0) * 235;
+          drawCard(x, y, 102, 212, sel === i ? '#ffd24c' : '#e2e8f0', '', '', 16);
+          t.forEach((v, k) => drawEmoji(I[v], x + 51, y + 180 - k * 48, 44));
+        });
+      },
+      toque(x, y, G) {
+        if (y < 120) return;
+        const i = (y < 350 ? 0 : 4) + clamp((x - 18) / 114 | 0, 0, 3);
+        if (!T[i]) return;
+        if (sel < 0) { if (T[i].length) sel = i; return; }
+        if (pode(T, sel, i)) {
+          T[i].push(T[sel].pop()); mov--; bip(520, 0.07);
+          if (pronto(T)) { G.bom(x, y); nova(); }
+          else if (mov <= 0) { G.mau('Sem movimentos!', 20); nova(); }
+        }
+        sel = -1;
+      }
+    });
+  }
+  function trajeto(j) {
+    const I = TEMAS[j];
+    let P, ord, melhor;
+    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const total = l => l.reduce((s, p, i) => s + dist(i ? l[i - 1] : { x: 240, y: 530 }, p), 0);
+    const nova = () => {
+      P = [];
+      while (P.length < 5) {
+        const p = { x: 58 + az(364), y: 145 + az(310), e: I[P.length] };
+        if (P.every(q => dist(p, q) > 85)) P.push(p);
+      }
+      melhor = Math.min(...perms(P).map(total));
+      ord = [];
+    };
+    nova();
+    arena({
+      dica: 'Visite todos os pontos pelo MENOR caminho!', seg: 150, meta: 2, cor: ['#023047', '#0e7490'],
+      passo() {
+        ctx.font = '800 20px "Space Grotesk", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(`Gasto: ${Math.round(total(ord))} · Limite: ${Math.ceil(melhor * 1.06)}`, 240, 88);
+        let u = { x: 240, y: 530 };
+        ctx.strokeStyle = '#ffd24c'; ctx.lineWidth = 6;
+        ord.forEach(p => { ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(p.x, p.y); ctx.stroke(); u = p; });
+        drawEmoji('🏠', 240, 530, 52);
+        P.forEach(p => drawCard(p.x - 32, p.y - 32, 64, 64, ord.includes(p) ? '#2ee59d' : '#fff', p.e, '', 14));
+      },
+      toque(x, y, G) {
+        const p = P.find(p => !ord.includes(p) && Math.hypot(p.x - x, p.y - y) < 42);
+        if (!p) return;
+        ord.push(p); bip(520, 0.08);
+        if (ord.length < P.length) return;
+        if (total(ord) <= melhor * 1.06) { G.bom(x, y); nova(); }
+        else { G.mau('Rota longa demais!', 20, x, y); ord = []; }
+      }
+    });
+  }
+  function senha(j) {
+    const I = TEMAS[j].slice(0, 6);
+    let s, g, H;
+    const nova = () => { s = mix([0, 1, 2, 3, 4, 5]).slice(0, 4); g = []; H = []; };
+    nova();
+    arena({
+      dica: 'Descubra os 4 itens! ✅ lugar certo · 🔄 lugar errado.', seg: 180, meta: 2, cor: ['#240046', '#5a189a'],
+      passo() {
+        ctx.font = '800 20px "Space Grotesk", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(`Tentativas restantes: ${7 - H.length}`, 240, 86);
+        H.forEach((h, k) => {
+          const y = 122 + k * 42;
+          h.g.forEach((v, i) => drawEmoji(I[v], 60 + i * 52, y, 30));
+          ctx.textAlign = 'left'; ctx.fillText(`✅${h.c}  🔄${h.p}`, 290, y);
+        });
+        [0, 1, 2, 3].forEach(i => drawCard(90 + i * 78, 420, 66, 60, '#fef3c7', g[i] != null ? I[g[i]] : '', '', 12));
+        I.forEach((e, i) => drawCard(12 + i * 77, 502, 70, 76, g.includes(i) ? '#64748b' : '#fff', e, '', 12));
+      },
+      toque(x, y, G) {
+        if (y > 410 && y < 486) { g.pop(); return; }
+        if (y < 498) return;
+        const v = clamp((x - 10) / 77 | 0, 0, 5);
+        if (g.includes(v)) return;
+        g.push(v); bip(460 + v * 50, 0.07);
+        if (g.length < 4) return;
+        const c = g.filter((v, i) => s[i] === v).length;
+        const p = g.filter(v => s.includes(v)).length - c;
+        H.push({ g, c, p }); g = [];
+        if (c === 4) { G.bom(240, 440); nova(); }
+        else if (H.length >= 7) { G.mau('Cadeado travou!', 25); nova(); }
+      }
+    });
+  }
+  function energiaGame() {
+    let L, mov;
+    const flip = i => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => {
+      const c = (i % 4) + u, r = (i / 4 | 0) + v;
+      if (c >= 0 && c < 4 && r >= 0 && r < 4) L[r * 4 + c] ^= 1;
+    });
+    const nova = () => { L = Array(16).fill(0); mix([...Array(16).keys()]).slice(0, 4).forEach(flip); mov = 8; };
+    nova();
+    arena({
+      dica: 'Apague todas as lâmpadas! Cada toque inverte as vizinhas.', seg: 150, meta: 2, cor: ['#0f172a', '#1e293b'],
+      passo() {
+        ctx.font = '800 22px Outfit, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        ctx.fillText(`Toques restantes: ${mov}`, 240, 92);
+        L.forEach((v, i) => drawCard(24 + (i % 4) * 112, 126 + (i / 4 | 0) * 112, 98, 98, v ? '#ffd24c' : '#334155', v ? '💡' : '', '', 18));
+      },
+      toque(x, y, G) {
+        if (y < 126) return;
+        const c = (x - 24) / 112 | 0, r = (y - 126) / 112 | 0;
+        if (c < 0 || c > 3 || r < 0 || r > 3) return;
+        flip(r * 4 + c); mov--; bip(420, 0.08);
+        if (!L.includes(1)) { G.bom(x, y); nova(); }
+        else if (mov <= 0) { G.mau('Caiu o disjuntor!', 30); nova(); }
+      }
+    });
+  }
+  function carga(j) {
+    const I = TEMAS[j];
+    let it, cap, max, sel;
+    const sum = (l, k) => l.reduce((s, i) => s + i[k], 0);
+    const nova = () => {
+      it = I.slice(0, 6).map(e => ({ e, p: 3 + az(12), v: 5 + az(30) }));
+      cap = (sum(it, 'p') * 0.5) | 0;
+      max = 0;
+      for (let m = 0; m < (1 << it.length); m++) {
+        const l = it.filter((_, i) => (m >> i) & 1);
+        if (sum(l, 'p') <= cap) max = Math.max(max, sum(l, 'v'));
+      }
+      sel = [];
+    };
+    nova();
+    arena({
+      dica: 'Monte a carga de MAIOR valor sem passar do peso!', seg: 150, meta: 2, cor: ['#3d2b1f', '#8c5a3c'],
+      passo() {
+        const p = sum(sel, 'p');
+        ctx.font = '800 22px "Space Grotesk", sans-serif';
+        ctx.fillStyle = p > cap ? '#ff5470' : '#fff';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Peso ${p}/${cap}kg · R$ ${sum(sel, 'v')}`, 240, 88);
+        it.forEach((o, i) => {
+          const x = 18 + (i % 2) * 228, y = 122 + (i / 2 | 0) * 116;
+          drawCard(x, y, 214, 102, sel.includes(o) ? '#2ee59d' : '#f8fafc', '', '', 16);
+          drawEmoji(o.e, x + 46, y + 52, 48);
+          ctx.font = '800 20px "Space Grotesk", sans-serif'; ctx.fillStyle = '#0f172a'; ctx.textAlign = 'left';
+          ctx.fillText(`${o.p} kg`, x + 92, y + 36);
+          ctx.fillStyle = '#15803d';
+          ctx.fillText(`R$ ${o.v}`, x + 92, y + 70);
+        });
+        drawCard(90, 496, 300, 74, '#ffd24c', '', 'ENVIAR CARGA', 18);
+      },
+      toque(x, y, G) {
+        if (y > 490) {
+          if (sum(sel, 'p') <= cap && sum(sel, 'v') === max) { G.bom(240, 520); nova(); }
+          else { G.mau(sum(sel, 'p') > cap ? 'Excesso de peso!' : 'Dava para levar mais!', 20); sel = []; }
+          return;
+        }
+        if (y < 122) return;
+        const o = it[((y - 122) / 116 | 0) * 2 + (x < 240 ? 0 : 1)];
+        if (!o) return;
+        sel = sel.includes(o) ? sel.filter(v => v !== o) : [...sel, o];
+        bip(500, 0.08);
+      }
+    });
+  }
+  function pistas(j) {
+    const I = TEMAS[j].slice(0, 4);
+    let R4, dicas, r;
+    const nova = () => {
+      const P = perms([0, 1, 2, 3]), s = rnd(P), C = [];
+      for (let a = 0; a < 4; a++) {
+        for (let k = 0; k < 4; k++) if (s[k] !== a) C.push([`${I[a]} não é a ${k + 1}ª`, p => p[k] !== a]);
+        for (let b = 0; b < 4; b++) if (a !== b && s.indexOf(a) < s.indexOf(b)) C.push([`${I[a]} vem antes de ${I[b]}`, p => p.indexOf(a) < p.indexOf(b)]);
+      }
+      let resta = P; dicas = [];
+      for (const c of mix(C)) {
+        const n = resta.filter(c[1]);
+        if (n.length < resta.length) { resta = n; dicas.push(c[0]); }
+        if (resta.length === 1) break;
+      }
+      R4 = s; r = [];
+    };
+    nova();
+    arena({
+      dica: 'Leia as pistas e monte a ordem exata!', seg: 180, meta: 2, cor: ['#10002b', '#3c096c'],
+      passo() {
+        ctx.font = '800 22px "Space Grotesk", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+        dicas.forEach((d, i) => ctx.fillText(d, 240, 108 + i * 38));
+        [0, 1, 2, 3].forEach(i => {
+          drawCard(26 + i * 110, 380, 96, 86, '#fef3c7', r[i] != null ? I[r[i]] : '', `${i + 1}ª`, 14);
+          drawCard(26 + i * 110, 488, 96, 88, r.includes(i) ? '#64748b' : '#fff', I[i], '', 14);
+        });
+      },
+      toque(x, y, G) {
+        if (y > 375 && y < 470) { r.pop(); return; }
+        if (y < 484) return;
+        const v = clamp((x - 26) / 110 | 0, 0, 3);
+        if (r.includes(v)) return;
+        r.push(v); bip(520, 0.08);
+        if (r.length < 4) return;
+        if (r.every((v, i) => v === R4[i])) { G.bom(240, 420); nova(); }
+        else { G.mau('Ordem errada!', 20); r = []; }
+      }
+    });
+  }
+
+  // Modo Arcade
+  const JOGOS = [
+    ['rep', 'rep', repGame],
+    ['cam', 'rep', camGame],
+    ['ate', 'ate', ateGame],
+    ['troco', 'ate', trocoGame],
+    ['zel', 'zel', zelGame],
+    ['cano', 'zel', canoGame],
+    ['moto', 'mot', motoGame],
+    ['chapa', 'coz', chapaGame],
+    ['obra', 'obr', obraGame],
+    ['memo', 'rep', () => memo('rep')],
+    ['seq', 'coz', () => seq('coz')],
+    ['acha', 'ate', () => acha('ate')],
+    ['barra', 'obr', () => barra('obr')],
+    ['conta', 'mot', () => contaGame('mot')],
+    ['rota', 'obr', () => rota('obr')],
+    ['separar', 'rep', () => separar('rep')],
+    ['trajeto', 'mot', () => trajeto('mot')],
+    ['senha', 'zel', () => senha('zel')],
+    ['energia', 'zel', () => energiaGame()],
+    ['carga', 'obr', () => carga('obr')],
+    ['pistas', 'ate', () => pistas('ate')]
+  ];
+  function jogaArcade(i) {
+    arc = { i }; fase = 0; pontos = 0; combo = 0; maxc = 0; falhas = 0;
+    const [gid, job, fn] = JOGOS[i];
+    S = Object.assign(novoEstado(), { job });
+    updateXP();
+    explica(gid, fn);
+  }
+  function encerraArcade() {
+    const [gid] = JOGOS[arc.i];
+    const nome = GUIA[gid][0];
+    const velho = M.rec[nome] || 0;
+    const novoRec = pontos > velho;
+    if (novoRec) { M.rec[nome] = pontos; festa(); }
+    saveM();
+    const i = arc.i;
+    tela(`<div class="hero ${novoRec ? 'success' : ''}">
+      <span class="em">${novoRec ? '👑' : '🏁'}</span>
+      <h2>${novoRec ? 'Novo Recorde!' : 'Fim da Partida'}</h2>
+      <p>${pontos} pontos · Recorde: ${M.rec[nome] || 0}</p>
+    </div>`, [
+      ['🔁 Jogar de novo', () => jogaArcade(i), 'gold'],
+      ['⬅️ Outros jogos', arcade, 'ghost']
+    ]);
+  }
+  function arcade() {
+    arc = null; fase = 0; S = novoEstado(); updateXP();
+    tela(`<h2>🕹️ Modo Arcade</h2><p>Escolha qualquer minigame e tente bater o recorde em fases progressivas:</p>`,
+      [...JOGOS.map(([gid], i) => {
+        const nome = GUIA[gid][0];
+        return [`${nome} · <small>👑 ${M.rec[nome] || 0}</small>`, () => jogaArcade(i)];
+      }), ['⬅️ Menu', inicio, 'ghost']]
+    );
+  }
+  function mural() {
+    hoje();
+    tela(`
+      <h2>🎯 Metas de Hoje</h2>
+      ${METAS().map(([n, v, m]) => `<p>${v >= m ? '✅' : '⬜'} <b>${n}</b> (${Math.min(v, m)}/${m})</p>`).join('')}
+      <h2 style="margin-top:14px">🏆 Conquistas (${M.con.length}/${Object.keys(CON).length})</h2>
+      ${Object.entries(CON).map(([k, [n, d]]) => `<p>${M.con.includes(k) ? '🏅' : '🔒'} <b>${n}</b>: ${d}</p>`).join('')}`,
+      [['⬅️ Voltar ao Menu', inicio, 'ghost']]
+    );
+  }
+
+  // Inicializa
+  inicio();
+})();
+</script>
+</body>
+</html>
